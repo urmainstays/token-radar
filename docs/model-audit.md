@@ -331,3 +331,30 @@ printed on the model cards:
   ×6.50 (n=15). The 70% cut supersedes the round-8 lab figure of
   ×3.16 — the lab used a different cut construction; the build's
   floor-share cuts are canonical and are what the card prints.
+
+## Round 10 — farm audit (criterion 3)
+
+Full re-read of the shipped farm economics and all 213 printed plans:
+
+- **Stale figures found and fixed structurally.** The "How to read"
+  panel quoted the round-2 stress history ("69 plans passed, 16
+  survived") from the old 201-row board. On the current board the
+  median case alone passes 61 plans and 18 survive the half-share
+  stress. The counts are now computed by the build (`farm_median_pass`)
+  and printed from data, so they cannot go stale again.
+- **Plan funding step fixed.** Every plan told the reader to fund "a
+  $3 gas buffer" regardless of chain, while the plan's own fee total
+  runs to $51 on Ethereum (17 tx × $3). The step now sizes the buffer
+  from the plan's own numbers (ceil of gas × 17 planned transactions)
+  and says what it covers.
+- **Verified consistent, no change:** plan transaction counts sum to
+  the 17 the fee math charges; plan hands-on times sum to the 2.75 h
+  the $/h figure divides by (0.75 h + 12 × 10 min); the exit trigger
+  referenced by step 6 is printed in the same detail view (break-even
+  drop share and the 5th-percentile weekly TVL drop line); the P25
+  risk line is printed per detail.
+- **Noted, rule unchanged:** the two thinnest FARM NOW plans clear
+  the half-share stress by ~$1 of net. That is the documented hurdle
+  working as specified, and each detail view prints its own stress
+  line — the margin is disclosed, not hidden. Tightening the hurdle
+  now would be tuning without new evidence.

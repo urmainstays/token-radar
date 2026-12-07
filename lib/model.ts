@@ -52,6 +52,7 @@ export const TBILL_RATE = 0.04;
 export const DROP_SHARE = 0.075;
 export const PLAN_CAP = 10_000;
 export const HORIZON_WK = 12;
+export const PLAN_TX = 17;
 export const HOURLY_HURDLE = 5;
 
 export function parseSnapshot(text: string): Snapshot {
@@ -272,7 +273,7 @@ export function cheapestChain(p: SnapshotProtocol): { chain: string; gas: number
   return best;
 }
 export interface FarmMath { drop: number; fees: number; netFees: number; tbill: number; netTbill: number; netHalf: number; hours: number; perHour: number; verdict: 'FARM NOW' | 'MARGINAL' | 'SKIP' }
-export function farmMath(valueIf: number, odds: number, tvl: number, gas: number, deposit = PLAN_CAP, dropShare = DROP_SHARE, weeks = HORIZON_WK, txCount = 17): FarmMath {
+export function farmMath(valueIf: number, odds: number, tvl: number, gas: number, deposit = PLAN_CAP, dropShare = DROP_SHARE, weeks = HORIZON_WK, txCount = PLAN_TX): FarmMath {
   const pool = dropShare * valueIf;
   const drop = pool * odds * (deposit / (deposit + tvl));
   const fees = gas * txCount;
@@ -299,7 +300,7 @@ export function farmPlan(p: SnapshotProtocol, tier: string): { steps: PlanStep[]
   const steps: PlanStep[] = [
     { when: 'Day 1', what: `Set up a fresh wallet for ${p.name} only, on ${chain}, its cheapest chain; keep the seed on a hardware wallet or offline. This protocol ${tier === 'watchlist' ? 'is on the house watchlist' : tier === 'off-list' ? 'sits above the $50M floor but off the house watchlist' : 'is an early find below the $50M floor'}.`, cost: `~${g} gas`, time: '10 min', tx: 1 },
     { when: 'Day 1', what: `Verify ${p.name} on its DefiLlama page (slug ${p.slug}) and follow only the official app link from there; bookmark it and never sign anything sent by DM or airdrop accounts.`, cost: '$0', time: '5 min', tx: 0 },
-    { when: 'Day 1', what: `Fund the wallet with the plan deposit of $10,000 plus a $3 gas buffer on ${chain}.`, cost: `$10,000 + ~${g} gas`, time: '5 min', tx: 1 },
+    { when: 'Day 1', what: `Fund the wallet with the plan deposit of $10,000 plus a $${Math.ceil(gas * PLAN_TX)} gas buffer on ${chain} — enough for all ${PLAN_TX} planned transactions at ${g} each, so the wallet never runs dry mid-plan.`, cost: `$10,000 + ~${g} gas`, time: '5 min', tx: 1 },
     { when: 'Day 1', what: `Deposit $10,000 into ${p.name} on ${chain}; as a ${cat} protocol, name the exact market, vault or pool you enter and the exit route before you sign, because stacked product risk is the cost of the yield.`, cost: '~$10,000 at risk + ~' + g + ' gas', time: '15 min', tx: 2 },
     { when: 'Weekly x12', what: `Repeat one qualifying action every week for 12 weeks — a small top-up, swap, borrow or vote — always from the same wallet so the activity reads as one farmer. In the same sitting, do the risk check (step 6) and the points check (step 7).`, cost: `~${g} gas/week`, time: '10 min/week', tx: 12 },
     { when: 'Weekly', what: `In the same weekly 10 minutes: if the underlying market pauses withdrawals or the protocol announces a wind-down, stop adding and queue an exit. Exit trigger: stop adding if TVL falls below the 5th-percentile weekly drop line printed in this protocol's detail view.`, cost: '$0 to check', time: 'included in step 5', tx: 0 },
@@ -607,6 +608,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     return { slug: c.slug, name: c.name, category: c.category, tvl_usd: c.tvl_usd, mcap_usd: c.mcap_usd!, cap_tvl: c.mcap_usd! / c.tvl_usd, loo_model_usd: Math.round(looPred), miss: `x${miss.toFixed(2)} ${over ? 'over' : 'under'}` };
   }).sort((x, y) => y.mcap_usd - x.mcap_usd);
   const farmNow = rows.filter((r) => r.farm.verdict === 'FARM NOW').length;
+  const farmMedianPass = rows.filter((r) => r.farm.netTbill > 0 && r.farm.perHour >= HOURLY_HURDLE).length;
   const marginal = rows.filter((r) => r.farm.verdict === 'MARGINAL').length;
   const skip = rows.length - farmNow - marginal;
   const totalImplied = rows.reduce((s, r) => s + r.implied_value_usd, 0);
@@ -617,7 +619,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       band50: Math.round(cover(bandQ.q25, bandQ.q75, looResid) * 100), band80: Math.round(cover(bandQ.q10, bandQ.q90, looResid) * 100),
       band50_walk: Math.round(cover(bandQ.q25, bandQ.q75, wfResid) * 100), band80_walk: Math.round(cover(bandQ.q10, bandQ.q90, wfResid) * 100),
       brier: Math.round(brier * 1000) / 1000, brier_base: Math.round(brierBase * 1000) / 1000, auc: Math.round(evKept.auc * 1000) / 1000,
-      farm_now: farmNow, marginal, skip, covered: rows.filter((r) => r.tier === 'watchlist').length, watchlist: snapshot.watchlist.length,
+      farm_now: farmNow, farm_median_pass: farmMedianPass, marginal, skip, covered: rows.filter((r) => r.tier === 'watchlist').length, watchlist: snapshot.watchlist.length,
       total_implied: totalImplied,
     },
     accounting,
