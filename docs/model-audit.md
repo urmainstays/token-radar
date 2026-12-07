@@ -38,6 +38,33 @@ Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
 (intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
 listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
+## Round 7 — literature round: stacking and the hazard link (2026-12-07)
+
+While awaiting a second consultant round, two literature-backed
+ideas were falsified under the same admission rule:
+
+- **Predictive stacking** (Yao, Vehtari, Simpson & Gelman 2018 —
+  convex LOO-optimal weights over the candidate value fits: flat,
+  size, size+category, +age, +chains, +growth, hierarchical). The
+  weights collapse to 92% hierarchical + 8% flat; LOO improves
+  (×3.64, RMSE 0.859) but 2-fold RMSE worsens (0.892) and
+  walk-forward collapses (×2.60). Model averaging inherits the
+  weakest candidate's temporal behaviour. Refused.
+- **Complementary log-log link** (Prentice & Gloeckler 1978 — the
+  grouped proportional-hazards link, theoretically the right shape
+  for "event by time t"), with the shipped features and with a pure
+  log-age proportional-hazards form, offsets recomputed on the
+  cloglog scale: 0.164/0.829 and 0.171/0.814 on 2-fold, walk-forward
+  0.216 / 0.238 — worse than the shipped logit (0.161, WF 0.199) on
+  every split. The data's age kink beats the smooth hazard form.
+  Refused.
+- Practitioner literature on MC/TVL (DefiLlama-based valuation
+  guides) independently confirms the plateau diagnosis: the ratio's
+  drivers are float/FDV, fee revenue and value-accrual design —
+  none of which exist in the snapshot's ten fields.
+
+No production change this round.
+
 ## Round 6 — two external consultants, one surviving idea (2026-12-07)
 
 The owner took our plateau report to two independent consultants
