@@ -184,10 +184,17 @@ export function catOffsets(rows: { p: SnapshotProtocol; y: number }[], K = 20): 
   for (const [c, [k, n]] of agg) { const rate = (k + K * glob) / (n + K); out.set(c, Math.log(rate / (1 - rate)) - lo); }
   return out;
 }
-const oddsFeatures = (p: SnapshotProtocol, asOf: string): number[] => {
+const isVersioned = (name: string): boolean => /(v\d+(\.\d+)?|\d+\.\d+)\s*$/i.test(name);
+const oddsFeaturesHinge = (p: SnapshotProtocol, asOf: string): number[] => {
   const ageYears = (ageDays(p, asOf) ?? 365) / 365.25;
   return [ageYears, Math.max(0, ageYears - 2), Math.log10(p.tvl_usd) - 8, clamp(p.change_7d ?? 0, -60, 120) / 100];
 };
+// Kept feature set (round 4): hinge features + a versioned-entry flag — a
+// name carrying a version marker (V2, V3, 2.0) is a later generation of an
+// established family, and those families record tokens at higher rates. It
+// improved the 2-fold, the 5-fold AND the walk-forward split on the widened
+// peer universe (docs/model-audit.md, odds round 4).
+const oddsFeatures = (p: SnapshotProtocol, asOf: string): number[] => [...oddsFeaturesHinge(p, asOf), isVersioned(p.name) ? 1 : 0];
 const oddsFeaturesPlain = (p: SnapshotProtocol, asOf: string): number[] => {
   const ageYears = (ageDays(p, asOf) ?? 365) / 365.25;
   return [ageYears, Math.log10(p.tvl_usd) - 8];
@@ -341,7 +348,13 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     { term: '7-day growth', ...evGrowth, kept: false, note: 'not kept — held-out RMSE does not improve' },
   ];
   // odds fit + 2-fold metrics (both the plain and the kept feature set)
-  const peersU = snapshot.protocols.filter((p) => p.listed_at && !(p.category !== null && SET_ASIDE.has(p.category)));
+  // Peer universe (round 4): every protocol that could rank or already
+  // records a token, with a listing date — the record of how long peers ran
+  // before recording one. Learning launch odds needs the full positive
+  // class (a launched bridge or staking token is still a launch); the
+  // earlier board-categories-only universe hid it and scored worse on
+  // every split.
+  const peersU = snapshot.protocols.filter((p) => p.listed_at && (recordsToken(p) || !(p.category !== null && SET_ASIDE.has(p.category))));
   const evalOdds = (feat: (p: SnapshotProtocol, a: string) => number[], useCat = false): { brier: number; auc: number } => {
     const rows = peersU.map((p) => ({ x: feat(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
     const sorted = [...rows].sort((x, y) => (x.p.slug < y.p.slug ? -1 : 1));
@@ -351,7 +364,10 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       const train = sorted.filter((_, i) => i % 2 !== half);
       const f = fitLogit(train);
       if (useCat) f.cat = catOffsets(train);
-      for (const r of test) pred.set(r.p.slug, useCat ? oddsOf(f, r.p, asOf) : logitPredict(f, r.x));
+      for (const r of test) {
+        if (useCat) { let s = f.b + (f.cat.get(r.p.category ?? '') ?? 0); for (let j = 0; j < r.x.length; j++) s += f.w[j]! * ((r.x[j]! - f.mu[j]!) / f.sd[j]!); pred.set(r.p.slug, 1 / (1 + Math.exp(-clamp(s, -30, 30)))); }
+        else pred.set(r.p.slug, logitPredict(f, r.x));
+      }
     }
     const ys = rows.map((r) => r.y);
     const ps = rows.map((r) => pred.get(r.p.slug)!);
@@ -361,7 +377,8 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   const oddsFit = fitLogit(oRows);
   oddsFit.cat = catOffsets(peersU.map((p) => ({ p, y: recordsToken(p) ? 1 : 0 })));
   const evPlain = evalOdds(oddsFeaturesPlain);
-  const evHinge = evalOdds(oddsFeatures);
+  const evHinge = evalOdds(oddsFeaturesHinge);
+  const evOddsCat = evalOdds(oddsFeaturesHinge, true);
   const evKept = evalOdds(oddsFeatures, true);
   const ysAll = oRows.map((r) => r.y);
   const brier = evKept.brier;
@@ -370,7 +387,8 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     { term: 'Base rate', brier: brierBase, auc: 0.5, kept: false },
     { term: 'No-token age + size', brier: evPlain.brier, auc: evPlain.auc, kept: false },
     { term: 'Age hinge at 2y + growth', brier: evHinge.brier, auc: evHinge.auc, kept: false },
-    { term: 'Category base-rate offset (shrunk)', brier: evKept.brier, auc: evKept.auc, kept: true },
+    { term: 'Category base-rate offset (shrunk)', brier: evOddsCat.brier, auc: evOddsCat.auc, kept: false },
+    { term: 'Versioned entry (V2/V3/2.0)', brier: evKept.brier, auc: evKept.auc, kept: true },
   ];
   // board rows. Coverage rule (round 3, docs/model-audit.md): a name that
   // merely carries a version suffix or the word "staking" is NOT a reason

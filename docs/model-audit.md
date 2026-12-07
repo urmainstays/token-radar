@@ -38,6 +38,36 @@ Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
 (intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
 listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
+## Odds round 4 — the peer universe was the model (2026-12-07)
+
+Re-reading the reference's printed odds card (from the owner's
+screenshots) showed its peer construction in its own caption: peers
+that *could rank or already record a token*, with a listing date —
+327 of 518 record one (base rate 63%). Our universe had excluded
+every launched bridge/staking/exchange token from the positive class,
+which blurred the fit. Widening ours the same defensible way (534
+peers — our board is larger — 327 record one, base 61.2%) plus the
+category offset and a versioned-entry flag (a V2/V3/2.0 name is a
+later generation of an established family) gives, each step admitted
+only after improving 2-fold, 5-fold AND walk-forward:
+
+| step | 2-fold Brier / AUC | 5-fold | walk-forward |
+|---|---|---|---|
+| age+hinge+size+growth | 0.186 / 0.777 | 0.184 / 0.780 | 0.233 / 0.648 |
+| + category offset | 0.171 / 0.813 | 0.166 / 0.823 | 0.227 / 0.664 |
+| + versioned entry (shipped) | **0.166 / 0.823** | **0.163 / 0.829** | **0.217 / 0.699** |
+
+Against the reference's printed folds (Brier 0.163/0.168, AUC
+0.842/0.798) the odds half of criterion 2 is now level within noise.
+Two stronger-looking fits were measured and refused: a watchlist flag
+(Brier 0.146) is leakage by construction — every token-recorded peer
+is off the list by definition, and it would zero the odds of the very
+protocols the list exists to surface; and a family-token-sibling flag
+(0.164) never fires on any board row and rides a data-recording
+artifact. The value model was re-checked against the reference's
+printed card: same two kept terms (size curve, shrunk category),
+near-identical numbers — a tie, unchanged.
+
 ## Odds round 3 — category base rates (2026-12-07)
 
 Peer token rates by category run from 0.13 (Risk Curators) to 0.75
