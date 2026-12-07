@@ -398,7 +398,7 @@ export interface RadarData {
   checks: { label: string; ok: boolean }[];
   value_terms: TermRow[]; odds_terms: { term: string; brier: number; auc: number; kept: boolean }[];
   honesty: { band: string; stated: number; loo: number; walk: number }[];
-  fit: { mult_at_100m: number; slope: number; intercept: number; cat: [string, number][]; odds_base: number; odds_n: number; comps: number; resid_sd: number; odds_5fold: { brier: number; auc: number }; odds_wf: { brier: number; auc: number }; odds_cal: { slope: number; intercept: number; ece: number }; value_ro: { cut: number; miss: number; n: number }[] };
+  fit: { mult_at_100m: number; slope: number; intercept: number; cat: [string, number][]; odds_base: number; odds_n: number; comps: number; resid_sd: number; odds_5fold: { brier: number; auc: number }; odds_wf: { brier: number; auc: number }; odds_cal: { slope: number; intercept: number; ece: number }; value_ro: { cut: number; miss: number; n: number }[]; age_bands: { label: string; n: number; rate: number }[] };
   rows: RowOut[];
   ledger: { slug: string; name: string; tvl_usd: number; disposition: string }[];
   live: { slug: string; name: string; category: string | null; tvl_usd: number; mcap_usd: number; cap_tvl: number; loo_model_usd: number; miss: string }[];
@@ -504,6 +504,19 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     return { brier: ps.reduce((s, pr, i) => s + (pr - ys[i]!) ** 2, 0) / ps.length, auc: auc(ps, ys) };
   };
   const oRows = peersU.map((p) => ({ x: oddsFeatures(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
+  // Empirical token-record rate by peer age band, computed on the shipped
+  // peer universe — the staircase evidence behind the age terms, printed
+  // on the odds card (round 17).
+  const ageBands = (() => {
+    const defs = ['<1y', '1-2y', '2-3y', '3-4y', '4y+'];
+    const acc = defs.map(() => ({ n: 0, y: 0 }));
+    for (const p of peersU) {
+      const a = (ageDays(p, asOf) ?? 365) / 365.25;
+      const i = Math.min(4, Math.floor(a));
+      acc[i]!.n++; if (recordsToken(p)) acc[i]!.y++;
+    }
+    return acc.map((b, i) => ({ label: defs[i]!, n: b.n, rate: b.n ? Math.round((b.y / b.n) * 100) / 100 : 0 }));
+  })();
   const oddsFit = fitLogit(oRows);
   oddsFit.cat = catOffsets(peersU.map((p) => ({ p, y: recordsToken(p) ? 1 : 0 })));
   const evPlain = evalOdds(oddsFeaturesPlain);
@@ -727,7 +740,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       odds_base: Math.round(oddsFit.base * 1000) / 1000, odds_n: oddsFit.n, comps: comps.length,
       odds_5fold: { brier: Math.round(evOdds5.brier * 1000) / 1000, auc: Math.round(evOdds5.auc * 1000) / 1000 },
       odds_wf: { brier: Math.round(evOddsWf.brier * 1000) / 1000, auc: Math.round(evOddsWf.auc * 1000) / 1000 },
-      odds_cal: calib, value_ro: valueRo,
+      odds_cal: calib, value_ro: valueRo, age_bands: ageBands,
       resid_sd: Math.round(Math.sqrt(looResid.reduce((s, e) => s + e * e, 0) / looResid.length) * 1000) / 1000,
     },
     rows, ledger, live,

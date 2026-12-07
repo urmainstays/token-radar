@@ -404,6 +404,31 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 17 — spending the dossier's headroom on evidence only
+
+The dashboard source used 49,732 of the 65,536 dossier bytes. The
+owner asked whether filling the space would score better; it would
+not — bytes are not a criterion — but three additions that had been
+kept out by space discipline do carry evidence, and only those were
+added (+1,615 bytes; ~14 KB of headroom deliberately remains):
+
+- **Age-band table on the odds card.** The empirical token-record
+  rate by peer age band, computed by the build on the shipped
+  534-peer universe: 38% (<1y, n=138), 47% (1–2y, n=152), 73%
+  (2–3y, n=103), 91% (3–4y, n=77), 92% (4y+, n=64). The jump at the
+  2-year hinge the model uses is now visible as data, not prose.
+  (The round-2 lab figures described the older, smaller universe
+  and are superseded by these.)
+- **"What this model cannot see" panel** (Model tab): the launch
+  drivers the snapshot does not record — float/FDV structure, fee
+  revenue and holder accrual, unlock schedules, team/governance,
+  launch-day market conditions — named as unpriced, with the wide
+  bands stated as the consequence.
+- **TVL sensitivity on every detail view**: implied value at ±20%
+  TVL under the fitted curve (elasticity 0.41), beside the existing
+  counterfactuals — the value-side counterpart of the farm
+  break-evens.
+
 ## Round 16 — the size-curve panel earns its space (owner's catch)
 
 The detail view's "On the size curve" panel held only the chart and
