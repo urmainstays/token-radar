@@ -403,7 +403,7 @@ export interface RadarData {
   ledger: { slug: string; name: string; tvl_usd: number; disposition: string }[];
   live: { slug: string; name: string; category: string | null; tvl_usd: number; mcap_usd: number; cap_tvl: number; loo_model_usd: number; miss: string }[];
   scenario: { gas_note: string };
-  farm_panel: { median_pass: number; med_net: number; med_per_hour: number; med_half: number; share_counts: { share: number; n: number }[] };
+  farm_panel: { median_pass: number; med_net: number; med_per_hour: number; med_half: number; min_half: number; thin_n: number; share_counts: { share: number; n: number }[] };
 }
 
 export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarData } {
@@ -701,6 +701,8 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     med_net: Math.round(median(fnRows.map((r) => r.farm.netTbill))),
     med_per_hour: Math.round(median(fnRows.map((r) => r.farm.perHour)) * 100) / 100,
     med_half: Math.round(median(fnRows.map((r) => r.farm.netHalf))),
+    min_half: Math.round(Math.min(...fnRows.map((r) => r.farm.netHalf))),
+    thin_n: fnRows.filter((r) => r.farm.netHalf < 5).length,
     share_counts: [DROP_SHARE / 2, DROP_SHARE, DROP_SHARE * 2].map((s) => ({ share: Math.round(s * 10000) / 100, n: rows.filter((r) => farmMath(r.value_if_usd, r.odds, r.tvl_usd, r.gas_usd, PLAN_CAP, s, HORIZON_WK).verdict === 'FARM NOW').length })),
   };
   const marginal = rows.filter((r) => r.farm.verdict === 'MARGINAL').length;

@@ -404,6 +404,37 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 32 — odds recency weighting tested; §2.3 transparency line
+
+Owner: "terus push kerjakan kelemahan dan kekurangan."
+
+- **Odds recency (sample) weighting — TESTED, REFUSED (sixth closure
+  direction).** The one mechanism not named in any prior refused list:
+  weight training peers by recency of `listed_at` (half-life 1/2/3y,
+  weights from train rows only, weighted mu/sd/base, HL=∞ sanity path
+  reproducing the baseline at printed precision). Aimed at the weakest
+  printed odds number (WF Brier 0.199). Full precision vs the same-code
+  baseline (2F 0.160891/0.834921, 5F 0.161479/0.834685, WF
+  0.198505/0.742146): HL=3y improves WF Brier to 0.198099 and 2F
+  marginally, but 5-fold Brier worsens to 0.161600 — a metric trade,
+  refused at the printed gate (no partition screen; it never passed).
+  HL=2y and HL=1y are worse. Added to the circulated guide's refused
+  table. Lab: `~/workspace/lab-round32/odds-weight-lab.ts`.
+- **§2.3 (farm margin fragility) — disclosure completed at the panel
+  level.** The aggregate farm panel now also prints, build-computed:
+  "The thinnest survivor clears that same stress by just $1, and 2 of
+  the 18 sit within $5 of the line — the hurdle is printed, not
+  retuned to hide them." (`farm_panel.min_half` / `thin_n` aggregates
+  in lib/model.ts; no coefficient, feature, row figure, or verdict
+  changed — board rows byte-identical in substance, farm-now still 18.)
+- **Fresh visual audit of the three round-31 screenshots** (new
+  evidence after the zoom changes): shot 1 clean at 17 full rows;
+  shot 3 confirmed as the scripted 12% scenario state (53 FARM NOW,
+  net-$/hour sort) with 18 full rows; shot 2 re-verified (tail pill,
+  caption, single-line step times). No new defect found.
+- Verification: tests 9/9, gate 7/7, sandbox exit 0, func/filter/
+  matrix ALL PASS, official check 14/0. Source 59,480 bytes.
+
 ## Round 31 — external micro UI/UX recommendations (3 items)
 
 The external analyst's micro-refinement memo (written against 9f66ceb)
