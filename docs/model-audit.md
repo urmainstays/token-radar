@@ -404,6 +404,28 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 23 — the push for a clear value win: six new mechanisms, none admitted
+
+At the owner's direction the formally closed search reopened for
+mechanisms not previously tested, on the exact shipped splits. The
+lab first reproduced both baselines exactly (value ×3.66 / 0.877 /
+0.880 / ×2.17 / 0.904; odds 0.161/0.835, 0.161/0.835, 0.199/0.742),
+so the comparisons are clean. Value: an LAD (L1) size curve with
+median category offsets scored LOO ×3.78 and walk-forward ×2.36 —
+refused. A piecewise size curve with a knot at $100M scored ×3.67 /
+×2.29 — refused. A per-fold median level correction on the shipped
+fit scored LOO ×3.68 with walk-forward flat — refused (the printed
+miss worsens). Odds: a second hinge at 3 years left the 2-fold
+identical and worsened the 5-fold Brier to 0.162 — refused.
+Age-band step features improved the 2-fold slightly (0.160/0.840)
+and collapsed the walk-forward (0.268/0.658) — refused. Firth
+bias-reduced logistic traded a worse 5-fold Brier (0.162) for a
+better walk-forward (0.198/0.744) — a metric trade, refused. The
+plateau now stands confirmed from four independent directions;
+the remaining value gap to the reference (×3.66 vs ×3.63, 0.05 SE)
+is the snapshot's information content, not an unexplored
+mechanism. The search re-closes.
+
 ## Round 22 — the Scenario Lab was dead on every other tab (owner's catch)
 
 The filter bar renders on every tab, but its controls only ever
