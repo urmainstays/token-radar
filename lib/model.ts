@@ -66,8 +66,6 @@ export function ageDays(p: SnapshotProtocol, asOf: string): number | null {
   return Math.round((Date.parse(asOf) - Date.parse(p.listed_at)) / DAY);
 }
 export const recordsToken = (p: SnapshotProtocol): boolean => p.gecko_id !== null || p.symbol !== null;
-const versioned = (name: string): boolean => /\s(V2|v2|V3|v3|2\.0)$/.test(name);
-const wrappedWord = (name: string): boolean => /\b(wrapped|staked|staking)\b/i.test(name);
 
 /** Why a protocol is not ranked, or null when it is rankable pre-token. */
 export function setAsideReason(p: SnapshotProtocol): string | null {
@@ -77,7 +75,6 @@ export function setAsideReason(p: SnapshotProtocol): string | null {
     if (p.category.includes('Bridge')) return 'bridge';
     return 'liquid-staking';
   }
-  if (versioned(p.name) || wrappedWord(p.name)) return 'versioned-wrapped';
   if (EXCHANGE_PREFIX.some((x) => p.name.startsWith(x))) return 'exchange';
   return null;
 }
@@ -354,8 +351,26 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     { term: 'No-token age + size', brier: evPlain.brier, auc: evPlain.auc, kept: false },
     { term: 'Age hinge at 2y + growth', brier: evKept.brier, auc: evKept.auc, kept: true },
   ];
-  // board rows
-  const rankable = snapshot.protocols.filter((p) => setAsideReason(p) === null);
+  // board rows. Coverage rule (round 3, docs/model-audit.md): a name that
+  // merely carries a version suffix or the word "staking" is NOT a reason
+  // to hide a protocol — the old name-based rule hid 13 rankable protocols
+  // including a $350M DEX. The only exclusion left is a true family
+  // duplicate: two entries of one family (Aera V2 beside Aera V3) would
+  // price the same launch twice, so the smaller entry is counted under
+  // its largest sibling and named in the ledger.
+  const allRankable = snapshot.protocols.filter((p) => setAsideReason(p) === null);
+  const familyBase = (name: string): string => name.replace(/\s(V2|v2|V3|v3|2\.0)$/, '').trim().toLowerCase();
+  const famGroups = new Map<string, SnapshotProtocol[]>();
+  for (const p of allRankable) { const k = familyBase(p.name); famGroups.set(k, [...(famGroups.get(k) ?? []), p]); }
+  const familyDup = new Map<string, string>();
+  const rankable = allRankable.filter((p) => {
+    const g = famGroups.get(familyBase(p.name))!;
+    if (g.length < 2) return true;
+    const best = g.reduce((a, b) => (b.tvl_usd > a.tvl_usd ? b : a));
+    if (p.slug === best.slug) return true;
+    familyDup.set(p.slug, best.slug);
+    return false;
+  });
   const prelim = rankable.map((p) => {
     const vl = valueLog(fit, p.tvl_usd, p.category);
     const valueIf = p.tvl_usd * 10 ** vl;
@@ -419,7 +434,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   const ledger = snapshot.protocols.map((p) => {
     const row = rows.find((r) => r.slug === p.slug);
     const reason = setAsideReason(p);
-    return { slug: p.slug, name: p.name, tvl_usd: p.tvl_usd, disposition: row ? `ranked-${row.tier}` : reason ?? 'set-aside' };
+    return { slug: p.slug, name: p.name, tvl_usd: p.tvl_usd, disposition: row ? `ranked-${row.tier}` : familyDup.has(p.slug) ? 'family-duplicate' : reason ?? 'set-aside' };
   });
   const count = (label: string, kind: string, pred: (d: string) => boolean) => ({ label, count: ledger.filter((l) => pred(l.disposition)).length, kind });
   const accounting = [
@@ -431,7 +446,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     count('Out - bridge', 'bridge', (d) => d === 'bridge'),
     count('Out - liquid staking', 'lst', (d) => d === 'liquid-staking'),
     count('Out - exchange', 'cex', (d) => d === 'exchange'),
-    count('Out - versioned/wrapped', 'vw', (d) => d === 'versioned-wrapped'),
+    count('Out - family duplicate', 'vw', (d) => d === 'family-duplicate'),
   ];
   const live = comps.map((c) => {
     const looPred = c.tvl_usd * 10 ** (Math.log10(c.mcap_usd! / c.tvl_usd) - (looBySlug.get(c.slug) ?? 0));

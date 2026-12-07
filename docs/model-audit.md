@@ -38,6 +38,21 @@ Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
 (intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
 listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
+## Coverage round 3 — the board was hiding 13 protocols (2026-12-07)
+
+Exhaustiveness audit: the snapshot holds 214 rankable pre-token
+protocols but the board ranked 201. The gap was a name-based rule —
+any name ending in V2/V3/2.0 or containing "staking" was set aside as
+"versioned/wrapped". None of the 13 had a base-name sibling in the
+snapshot; the rule hid RocketSwap Anubis V2 ($350M TVL, Dexs), Aera V3
+($165M) and 11 more real protocols. The name rule is deleted. What
+replaces it is a family dedup: entries sharing a family base name
+price the same launch, so only the largest is ranked and the rest are
+ledgered as `family-duplicate` under it — exactly one protocol in the
+whole snapshot (Aera V2, under Aera V3). Board: **213 of 214 rankable
+protocols**, accounting still reconciles to 758. FARM NOW under the
+precision hurdle is now 19 (three of the recovered rows clear it).
+
 ## Farm hurdle round 2 — precision over count (2026-12-07)
 
 Stress audit of the shipped median-case hurdle: of the 69 FARM NOW rows,
