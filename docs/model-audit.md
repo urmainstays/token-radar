@@ -426,7 +426,13 @@ filter control against expectations computed from the shipped
 board data — every chip, tier, category, chain, sort, slider, cap,
 search (including the no-match state), reset, both exports, pins,
 detail navigation, and the cross-tab lab controls — all passing
-with zero JavaScript errors.
+with zero JavaScript errors. A combination sweep
+(tools/filter-matrix.mjs) then drove all 3,600 verdict × tier ×
+category × chain × search combinations through the render path
+and compared the rendered rows slug-by-slug against the predicate
+computed independently from the shipped data — 3,600 exact
+matches — plus 144 scenario states (drop × cap × horizon ×
+verdict) in which the board always agreed with its own chips.
 
 ## Round 21 — dark-scheme viewers rendered white text (owner's catch)
 
