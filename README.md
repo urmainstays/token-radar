@@ -26,9 +26,10 @@ Requires Node.js 22.18+. No dependencies, no network. The program writes
   miss ×3.66; walk-forward by listing date ×2.17.
 - **Odds** — a logistic fit on 534 peers that could rank or already
   record a token, with a listing date (327 record one): no-token age, a
-  hinge at 2 years, size, 7-day growth, a shrunk category base-rate
-  offset, and a versioned-entry flag. Brier 0.166 against a 0.237 base
-  rate, AUC 0.823.
+  hinge at 2 years, size, 7-day growth, a category base-rate offset
+  pooled hierarchically through economic groups, and a versioned-entry
+  flag. Brier 0.161 against a 0.237 base rate, AUC 0.835; walk-forward
+  Brier 0.199, AUC 0.742.
 - **Implied value** = value if it launches × token odds. Bands are the
   leave-one-out residual quantiles; measured coverage 51% / 81% against
   the stated 50% / 80%.

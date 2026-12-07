@@ -175,13 +175,40 @@ export interface OddsFit { mu: number[]; sd: number[]; w: number[]; b: number; n
 // category contributes a logit offset shrunk toward the global rate with a
 // K=20 prior — the same shrinkage discipline as the value model's category
 // effect. Computed from training rows only, in every fold.
+// Category groups by economic function (locked taxonomy, fixed before the
+// round-6 evaluation — docs/model-audit.md). Hierarchical pooling: a
+// category's base rate is shrunk toward its GROUP's rate (K=20), and the
+// group rate toward the global rate (K=20), instead of shrinking every
+// category straight to the global mean. Thin categories borrow strength
+// from their economic neighbours; the two-level version improved every
+// split (2-fold, 5-fold, walk-forward) against the flat offset and beat
+// 18 of 20 random-regrouping placebos on all Briers.
+export const CATEGORY_GROUP: Record<string, string> = {
+  'Dexs': 'Trading', 'Derivatives': 'Trading', 'Basis Trading': 'Trading', 'Options': 'Trading', 'Interest Rate Derivatives': 'Trading', 'Synthetics': 'Trading', 'Prediction Market': 'Trading', 'OTC Marketplace': 'Trading', 'NFT Marketplace': 'Trading',
+  'Lending': 'Credit', 'CDP': 'Credit', 'CDP Manager': 'Credit', 'Uncollateralized Lending': 'Credit', 'Collateral Markets': 'Credit', 'Collateral Management': 'Credit',
+  'Yield': 'Yield', 'Yield Aggregator': 'Yield', 'Risk Curators': 'Yield', 'Onchain Capital Allocator': 'Yield', 'Staking Pool': 'Yield', 'Leveraged Farming': 'Yield', 'Farm': 'Yield', 'Liquidity Manager': 'Yield', 'Options Vault': 'Yield', 'Governance Incentives': 'Yield',
+  'RWA': 'Stable & RWA', 'Stablecoin Issuer': 'Stable & RWA', 'Stablecoin Wrapper': 'Stable & RWA', 'Dual-Token Stablecoin': 'Stable & RWA', 'Reserve Currency': 'Stable & RWA', 'Indexes': 'Stable & RWA',
+  'Bridge': 'Infra', 'Canonical Bridge': 'Infra', 'Cross Chain Bridge': 'Infra', 'Liquid Staking': 'Infra', 'Liquid Restaking': 'Infra', 'Restaked BTC': 'Infra', 'Restaking': 'Infra', 'Anchor BTC': 'Infra', 'Decentralized BTC': 'Infra', 'CEX': 'Infra', 'CeDeFi': 'Infra', 'Chain': 'Infra', 'Payments': 'Infra', 'Crypto Card Issuer': 'Infra', 'Insurance': 'Infra', 'Launchpad': 'Infra', 'Token Locker': 'Infra', 'Privacy': 'Infra', 'DOR': 'Infra',
+  'AI Agents': 'Other', 'Decentralized AI': 'Other',
+};
 export function catOffsets(rows: { p: SnapshotProtocol; y: number }[], K = 20): Map<string, number> {
   const glob = rows.reduce((s, r) => s + r.y, 0) / rows.length;
   const lo = Math.log(glob / (1 - glob));
+  const gAgg = new Map<string, [number, number]>();
   const agg = new Map<string, [number, number]>();
-  for (const r of rows) { const a = agg.get(r.p.category ?? '') ?? [0, 0]; a[0] += r.y; a[1] += 1; agg.set(r.p.category ?? '', a); }
+  for (const r of rows) {
+    const c = r.p.category ?? ''; const g = CATEGORY_GROUP[c] ?? 'Other';
+    const ga = gAgg.get(g) ?? [0, 0]; ga[0] += r.y; ga[1] += 1; gAgg.set(g, ga);
+    const a = agg.get(c) ?? [0, 0]; a[0] += r.y; a[1] += 1; agg.set(c, a);
+  }
+  const gRate = new Map<string, number>();
+  for (const [g, [k, n]] of gAgg) gRate.set(g, (k + K * glob) / (n + K));
   const out = new Map<string, number>();
-  for (const [c, [k, n]] of agg) { const rate = (k + K * glob) / (n + K); out.set(c, Math.log(rate / (1 - rate)) - lo); }
+  for (const [c, [k, n]] of agg) {
+    const pg = gRate.get(CATEGORY_GROUP[c] ?? 'Other') ?? glob;
+    const rate = (k + K * pg) / (n + K);
+    out.set(c, Math.log(rate / (1 - rate)) - lo);
+  }
   return out;
 }
 const isVersioned = (name: string): boolean => /(v\d+(\.\d+)?|\d+\.\d+)\s*$/i.test(name);
@@ -434,7 +461,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     { term: 'Base rate', brier: brierBase, auc: 0.5, kept: false },
     { term: 'No-token age + size', brier: evPlain.brier, auc: evPlain.auc, kept: false },
     { term: 'Age hinge at 2y + growth', brier: evHinge.brier, auc: evHinge.auc, kept: false },
-    { term: 'Category base-rate offset (shrunk)', brier: evOddsCat.brier, auc: evOddsCat.auc, kept: false },
+    { term: 'Category offset pooled via group', brier: evOddsCat.brier, auc: evOddsCat.auc, kept: false },
     { term: 'Versioned entry (V2/V3/2.0)', brier: evKept.brier, auc: evKept.auc, kept: true },
   ];
   // board rows. Coverage rule (round 3, docs/model-audit.md): a name that

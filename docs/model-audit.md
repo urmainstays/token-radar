@@ -38,6 +38,54 @@ Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
 (intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
 listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
+## Round 6 — two external consultants, one surviving idea (2026-12-07)
+
+The owner took our plateau report to two independent consultants
+(a Claude instance and a Gemini instance). Both argued the plateau
+is near the snapshot's information limit; both still proposed
+falsification tests. Every testable proposal was run under the same
+admission rule (all printed splits must improve):
+
+| proposal (source) | result | verdict |
+|---|---|---|
+| Hierarchical category pooling, odds (Claude) | 2-fold 0.166→**0.161**, 5-fold 0.163→**0.161**, WF 0.217→**0.199**; AUC 0.823→**0.835** / 0.829→**0.835** / 0.699→**0.742** | **KEPT** |
+| Hierarchical category pooling, value (Claude) | RMSE improves (0.857) but LOO miss worsens ×3.73 | refused (metric trade) |
+| Out-of-fold category encoding (Claude) | neutral (Δ ≤ 0.003, AUC flat) | refused (no gain) |
+| Age × size interaction (Claude) | neutral on folds, WF AUC worse | refused |
+| Smoothed TVL regressor (Claude) | miss improves but RMSE worsens; permuted-g placebo scores BETTER (×3.43) | refused (noise) |
+| Saturating hazard age 1−exp(−age/τ), τ=1.5/2.0 (Gemini) | worse everywhere (WF Brier 0.267–0.291) — the 2y kink is real | refused |
+| Huber / winsorized value fit (Gemini) | WF miss worsens in all variants (×2.18–×2.36) | refused |
+
+The kept change: category offsets now pool through a locked
+economic taxonomy (Trading / Credit / Yield / Stable & RWA / Infra /
+Other — every snapshot category mapped by function): a category's
+rate shrinks toward its group's rate (K=20), the group toward the
+global rate (K=20). Placebos: 18 of 20 random regroupings with the
+same group sizes are worse on all three Briers. Winner's-curse
+check (paired ablation, 30 fresh random 5-fold partitions, paired
+per-row losses): removing the versioned flag costs +0.0028 Brier
+(SE 0.0005), removing the hinge +0.0005 (SE 0.0002), reverting to
+flat offsets +0.0014 (SE 0.0006); hinge at 1.5y is indistinguishable
+from 2y (−0.0002), hinge at 3y is worse (+0.0010) — every kept term
+survives fresh splits.
+
+Diagnostics run and reported, no model change: (i) selection — the
+287 token-no-cap protocols have HIGHER median TVL than the 94 comps
+($41.1M vs $26.2M), so the feared small-token selection bias is not
+present in that direction and no Tobit correction is warranted;
+(ii) conditional coverage by TVL tercile — band-50 0.48/0.42/0.62,
+band-80 0.77/0.87/0.78 at n≈31 per tercile, within ~1.5 SE of
+nominal, no normalized-conformal change justified; (iii)
+rolling-origin value walk-forward at cuts 0.5/0.6/0.7/0.8: ×2.17 /
+×2.05 / ×3.16 / ×6.50 (test n 36/29/22/15 — the last is noise);
+(iv) the odds label is "records a token by this snapshot", used as
+the launch proxy — now stated on the odds card itself.
+
+Against the reference's printed odds (folds 0.163/0.168, AUC
+0.842/0.798, walk-forward 0.281/0.677), the shipped fit now prints
+the better Brier on every split we run and the better walk-forward
+on both metrics; AUC is level. Criterion 2: value tie, odds lean win.
+
 ## Round 5 — the tempting terms, refused on the full metric set (2026-12-07)
 
 The reference's value card shows two terms it rejected that improve
