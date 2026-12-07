@@ -229,6 +229,9 @@ function detailHtml(r) {
     return `<tr><td>${ds}%</td>${cells}</tr>`;
   }).join('');
   const beShare = ((f.fees + f.tbill) / (r.value_if_usd * r.odds * (state.cap / (state.cap + r.tvl_usd)))) * 100;
+  const beRatio = f.drop > 0 ? (f.fees + f.tbill) / f.drop : Infinity;
+  const beOddsPct = r.odds * beRatio * 100;
+  const beValue = r.value_if_usd * beRatio;
   const plan = r.plan.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.when)}</td><td>${esc(s.what)}</td><td class="num">${esc(s.cost)}</td><td class="num">${esc(s.time)}</td><td class="num">${s.tx}</td></tr>`).join('');
   return `<p><button class="btn" id="back">← Back to board</button></p>
   <div class="detail-head"><div><h2 style="margin:0;font-size:26px">${esc(r.name)} <span class="tag ${r.tier === 'watchlist' ? 'watch' : r.tier === 'off-list' ? 'off' : 'early'}">${r.tier.toUpperCase()}</span></h2>
@@ -250,7 +253,7 @@ function detailHtml(r) {
    <p style="font-size:12px;color:var(--muted)">${esc(R.scenario.gas_note)} Here $${r.gas_usd.toFixed(2)} on ${esc(r.gas_chain)}. Risk line (P25 case): the same plan priced at the band's low end nets ${money(scenFarm({ ...r, value_if_usd: r.band25[0] / r.odds }, state.cap, state.drop, state.weeks).net)}.</p>
    <h4 style="margin:8px 0 4px">Sensitivity — net after T-bill by drop share and deposit (plan cap ${moneyFull(state.cap)}, ${state.weeks} weeks)</h4>
    <table class="sens"><tr><th>Drop share \\ Deposit</th><th class="num">$1.0K</th><th class="num">$3.0K</th><th class="num">Plan $10.0K</th><th class="num">$30.0K</th></tr>${sensRows}</table>
-   <p style="font-size:12.5px"><b>Break-even:</b> this plan pays for itself at a drop share of ${beShare.toFixed(1)}% (the plan assumes ${state.drop}%). Exit trigger: stop adding if TVL falls below ${moneyFull(r.exit_trigger_usd)} (a 17% fall, the 5th-percentile weekly drop).</p></div>
+   <p style="font-size:12.5px"><b>Break-even:</b> this plan pays for itself at a drop share of ${beShare.toFixed(1)}% (the plan assumes ${state.drop}%), at token odds of ${beOddsPct > 100 ? 'more than 100%' : beOddsPct.toFixed(0) + '%'} (${beRatio.toFixed(1)}× the modelled odds${beOddsPct > 100 ? ' — the odds route cannot pay at this size' : ''}), or from a launch worth ${moneyFull(beValue)}. Exit trigger: stop adding if TVL falls below ${moneyFull(r.exit_trigger_usd)} (a 17% fall, the 5th-percentile weekly drop).</p></div>
   </div>
   <div class="panel"><h3>Farm plan — ${r.plan.length} steps</h3><div class="cap">Costed on ${esc(r.gas_chain)}, its cheapest chain ($${r.gas_usd.toFixed(2)} per transaction)</div>
   <table class="plan"><tr><th>Step</th><th>When</th><th>What to do</th><th class="num">Cost</th><th class="num">Hands-on</th><th class="num">Tx</th></tr>${plan}</table></div>`;

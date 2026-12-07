@@ -358,3 +358,28 @@ Full re-read of the shipped farm economics and all 213 printed plans:
   working as specified, and each detail view prints its own stress
   line — the margin is disclosed, not hidden. Tightening the hurdle
   now would be tuning without new evidence.
+
+## Round 11 — farm concreteness (criterion 3, second pass)
+
+A side-by-side re-read of the reference's detail view showed the farm
+machinery at structural parity (same verdict table, sensitivity grid
+and 8-step skeleton) with two gaps on our side, both closed:
+
+- **Break-even is now a trio.** The detail view printed only the
+  break-even drop share; it now also prints the break-even token odds
+  (as a multiple of the modelled odds, with an explicit "the odds
+  route cannot pay at this size" when it exceeds 100%) and the
+  break-even launch value. All three are the same (fees + carry) /
+  modelled-drop ratio applied to the three plan inputs, computed in
+  the browser from the printed figures.
+- **Plan language is keyed to the protocol's category.** Steps 4
+  (deposit action) and 6 (weekly risk trigger) carried one generic
+  sentence for all 213 plans ("stacked product risk", "the underlying
+  market pauses withdrawals"). Both steps now draw from a locked
+  per-category map (CAT_ACTION / CAT_RISK in lib/model.ts): lending
+  plans speak of health factors and liquidation, Dexs plans of pool
+  share and impermanent loss, staking plans of depeg and exit queues,
+  prediction markets of disputed resolution, and so on for the
+  categories that carry a specific risk shape; the generic sentence
+  remains the fallback. Wording is our own; the map is keyed to the
+  snapshot's category field only.

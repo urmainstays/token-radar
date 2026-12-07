@@ -292,6 +292,74 @@ export function farmMath(valueIf: number, odds: number, tvl: number, gas: number
   return { drop, fees, netFees, tbill, netTbill, netHalf, hours, perHour, verdict };
 }
 
+// Per-category plan language (round 11): the deposit action and the weekly
+// risk trigger are the two steps where one generic sentence reads as a
+// template across 213 plans, so both are keyed to the protocol's own
+// category — a snapshot field — with the generic sentence kept as the
+// fallback for categories without a specific risk shape.
+const CAT_ACTION: Record<string, string> = {
+  'Risk Curators': 'choose one vault and read the curator\u2019s market list before you sign \u2014 your yield is only as sound as the weakest market that curator lends to, so name the exit route first.',
+  'Onchain Capital Allocator': 'choose one vault and read the curator\u2019s market list before you sign \u2014 your yield is only as sound as the weakest market that curator lends to, so name the exit route first.',
+  'Lending': 'supply into the largest market, and if you borrow against it keep the health factor above 2 \u2014 liquidation, not the launch, is the risk this yield pays you to carry.',
+  'CDP': 'supply into the largest market, and if you borrow against it keep the health factor above 2 \u2014 liquidation, not the launch, is the risk this yield pays you to carry.',
+  'CDP Manager': 'supply into the largest market, and if you borrow against it keep the health factor above 2 \u2014 liquidation, not the launch, is the risk this yield pays you to carry.',
+  'Uncollateralized Lending': 'supply into the largest market and read who borrows from it before you sign \u2014 borrower default, not the launch, is the risk this yield pays you to carry.',
+  'Collateral Markets': 'supply into the largest market, and if you borrow against it keep the health factor above 2 \u2014 liquidation, not the launch, is the risk this yield pays you to carry.',
+  'Dexs': 'provide liquidity to the deepest pool on this chain and note its fee tier before you sign \u2014 impermanent loss is the risk this yield pays you to carry.',
+  'Yield': 'deposit into the longest-running vault or farm and read what it holds before you sign \u2014 each yield layer can pause or fail, and that stacking is the risk this yield pays you to carry.',
+  'Yield Aggregator': 'deposit into the longest-running vault or farm and read what it holds before you sign \u2014 each yield layer can pause or fail, and that stacking is the risk this yield pays you to carry.',
+  'Farm': 'deposit into the longest-running vault or farm and read what it holds before you sign \u2014 each yield layer can pause or fail, and that stacking is the risk this yield pays you to carry.',
+  'Leveraged Farming': 'deposit into the longest-running vault or farm and read what it holds before you sign \u2014 each yield layer can pause or fail, and that stacking is the risk this yield pays you to carry.',
+  'Liquidity Manager': 'deposit into the longest-running vault or farm and read what it holds before you sign \u2014 each yield layer can pause or fail, and that stacking is the risk this yield pays you to carry.',
+  'Options Vault': 'deposit into the longest-running vault or farm and read what it holds before you sign \u2014 each yield layer can pause or fail, and that stacking is the risk this yield pays you to carry.',
+  'Governance Incentives': 'deposit into the longest-running vault or farm and read what it holds before you sign \u2014 each yield layer can pause or fail, and that stacking is the risk this yield pays you to carry.',
+  'Derivatives': 'open the smallest qualifying position and keep its delta hedged \u2014 funding swings and liquidation are the risks this yield pays you to carry.',
+  'Basis Trading': 'open the smallest qualifying position and keep its delta hedged \u2014 funding swings and liquidation are the risks this yield pays you to carry.',
+  'Interest Rate Derivatives': 'open the smallest qualifying position and keep its delta hedged \u2014 funding swings and liquidation are the risks this yield pays you to carry.',
+  'Options': 'open the smallest qualifying position and keep its delta hedged \u2014 funding swings and liquidation are the risks this yield pays you to carry.',
+  'RWA': 'enter through the issuer\u2019s own mint or the deepest secondary pool, and read the redemption terms before you sign \u2014 redemption gates are the risk this yield pays you to carry.',
+  'Stablecoin Wrapper': 'enter through the issuer\u2019s own mint or the deepest secondary pool, and read the redemption terms before you sign \u2014 redemption gates are the risk this yield pays you to carry.',
+  'Dual-Token Stablecoin': 'enter through the issuer\u2019s own mint or the deepest secondary pool, and read the redemption terms before you sign \u2014 redemption gates are the risk this yield pays you to carry.',
+  'Staking Pool': 'stake through the protocol\u2019s own contract and note the unbonding period before you sign \u2014 depeg and exit queues are the risks this yield pays you to carry.',
+  'Restaking': 'stake through the protocol\u2019s own contract and note the unbonding period before you sign \u2014 depeg and exit queues are the risks this yield pays you to carry.',
+  'Anchor BTC': 'stake through the protocol\u2019s own contract and note the unbonding period before you sign \u2014 depeg and exit queues are the risks this yield pays you to carry.',
+  'Decentralized BTC': 'stake through the protocol\u2019s own contract and note the unbonding period before you sign \u2014 depeg and exit queues are the risks this yield pays you to carry.',
+  'Prediction Market': 'take the smallest qualifying position in the most liquid market and note who resolves it before you sign \u2014 a disputed resolution is the risk this yield pays you to carry.',
+  'Cross Chain Bridge': 'bridge the smallest qualifying amount across and back over the plan \u2014 the bridge contract itself is the risk this yield pays you to carry.',
+  'Insurance': 'stake into the cover pool the protocol points to and read what it underwrites \u2014 one large claim event is the risk this yield pays you to carry.',
+};
+const CAT_RISK: Record<string, string> = {
+  'Risk Curators': 'if a market the curator lends to pauses withdrawals, stop adding and queue an exit from the vault.',
+  'Onchain Capital Allocator': 'if a market the curator lends to pauses withdrawals, stop adding and queue an exit from the vault.',
+  'Lending': 'if your health factor falls below 1.5 or the market\u2019s utilisation spikes, stop adding and repay or top up first.',
+  'CDP': 'if your health factor falls below 1.5 or the market\u2019s utilisation spikes, stop adding and repay or top up first.',
+  'CDP Manager': 'if your health factor falls below 1.5 or the market\u2019s utilisation spikes, stop adding and repay or top up first.',
+  'Uncollateralized Lending': 'if a borrower misses a payment or the pool pauses withdrawals, stop adding and queue an exit.',
+  'Collateral Markets': 'if your health factor falls below 1.5 or the market\u2019s utilisation spikes, stop adding and repay or top up first.',
+  'Dexs': 'if the pool\u2019s volume dries up or your share of it jumps, stop adding and withdraw to the wallet.',
+  'Derivatives': 'if funding flips hard against the position or margin runs thin, stop adding and close back to the wallet.',
+  'Basis Trading': 'if funding flips hard against the position or margin runs thin, stop adding and close back to the wallet.',
+  'Interest Rate Derivatives': 'if funding flips hard against the position or margin runs thin, stop adding and close back to the wallet.',
+  'Options': 'if funding flips hard against the position or margin runs thin, stop adding and close back to the wallet.',
+  'Staking Pool': 'if the staking token\u2019s discount to its underlying widens sharply, stop adding and queue an unstake.',
+  'Restaking': 'if the staking token\u2019s discount to its underlying widens sharply, stop adding and queue an unstake.',
+  'Anchor BTC': 'if the staking token\u2019s discount to its underlying widens sharply, stop adding and queue an unstake.',
+  'Decentralized BTC': 'if the staking token\u2019s discount to its underlying widens sharply, stop adding and queue an unstake.',
+  'Prediction Market': 'if the resolution of your market is disputed or postponed, stop adding and exit to the wallet.',
+  'RWA': 'if redemptions are gated or the secondary price slips below par, stop adding and queue a redemption.',
+  'Stablecoin Wrapper': 'if redemptions are gated or the secondary price slips below par, stop adding and queue a redemption.',
+  'Dual-Token Stablecoin': 'if redemptions are gated or the secondary price slips below par, stop adding and queue a redemption.',
+  'Cross Chain Bridge': 'if the bridge pauses or a transfer stalls beyond its normal window, stop adding and keep funds on the origin chain.',
+  'Yield': 'if the vault pauses withdrawals or its underlying strategy reports a loss, stop adding and queue an exit.',
+  'Yield Aggregator': 'if the vault pauses withdrawals or its underlying strategy reports a loss, stop adding and queue an exit.',
+  'Farm': 'if the vault pauses withdrawals or its underlying strategy reports a loss, stop adding and queue an exit.',
+  'Leveraged Farming': 'if the vault pauses withdrawals or its underlying strategy reports a loss, stop adding and queue an exit.',
+  'Liquidity Manager': 'if the vault pauses withdrawals or its underlying strategy reports a loss, stop adding and queue an exit.',
+  'Options Vault': 'if the vault pauses withdrawals or its underlying strategy reports a loss, stop adding and queue an exit.',
+  'Governance Incentives': 'if the vault pauses withdrawals or its underlying strategy reports a loss, stop adding and queue an exit.',
+  'Insurance': 'if a large claim is filed against the pool, stop adding and review whether to exit.',
+};
+
 export interface PlanStep { when: string; what: string; cost: string; time: string; tx: number }
 export function farmPlan(p: SnapshotProtocol, tier: string): { steps: PlanStep[]; strings: string[] } {
   const { chain, gas } = cheapestChain(p);
@@ -301,9 +369,9 @@ export function farmPlan(p: SnapshotProtocol, tier: string): { steps: PlanStep[]
     { when: 'Day 1', what: `Set up a fresh wallet for ${p.name} only, on ${chain}, its cheapest chain; keep the seed on a hardware wallet or offline. This protocol ${tier === 'watchlist' ? 'is on the house watchlist' : tier === 'off-list' ? 'sits above the $50M floor but off the house watchlist' : 'is an early find below the $50M floor'}.`, cost: `~${g} gas`, time: '10 min', tx: 1 },
     { when: 'Day 1', what: `Verify ${p.name} on its DefiLlama page (slug ${p.slug}) and follow only the official app link from there; bookmark it and never sign anything sent by DM or airdrop accounts.`, cost: '$0', time: '5 min', tx: 0 },
     { when: 'Day 1', what: `Fund the wallet with the plan deposit of $10,000 plus a $${Math.ceil(gas * PLAN_TX)} gas buffer on ${chain} — enough for all ${PLAN_TX} planned transactions at ${g} each, so the wallet never runs dry mid-plan.`, cost: `$10,000 + ~${g} gas`, time: '5 min', tx: 1 },
-    { when: 'Day 1', what: `Deposit $10,000 into ${p.name} on ${chain}; as a ${cat} protocol, name the exact market, vault or pool you enter and the exit route before you sign, because stacked product risk is the cost of the yield.`, cost: '~$10,000 at risk + ~' + g + ' gas', time: '15 min', tx: 2 },
+    { when: 'Day 1', what: `Deposit $10,000 into ${p.name} on ${chain}; ${CAT_ACTION[p.category ?? ''] ?? `as a ${cat} protocol, name the exact market, vault or pool you enter and the exit route before you sign, because stacked product risk is the cost of the yield.`}`, cost: '~$10,000 at risk + ~' + g + ' gas', time: '15 min', tx: 2 },
     { when: 'Weekly x12', what: `Repeat one qualifying action every week for 12 weeks — a small top-up, swap, borrow or vote — always from the same wallet so the activity reads as one farmer. In the same sitting, do the risk check (step 6) and the points check (step 7).`, cost: `~${g} gas/week`, time: '10 min/week', tx: 12 },
-    { when: 'Weekly', what: `In the same weekly 10 minutes: if the underlying market pauses withdrawals or the protocol announces a wind-down, stop adding and queue an exit. Exit trigger: stop adding if TVL falls below the 5th-percentile weekly drop line printed in this protocol's detail view.`, cost: '$0 to check', time: 'included in step 5', tx: 0 },
+    { when: 'Weekly', what: `In the same weekly 10 minutes: ${CAT_RISK[p.category ?? ''] ?? 'if the underlying market pauses withdrawals or the protocol announces a wind-down, stop adding and queue an exit.'} Exit trigger: stop adding if TVL falls below the 5th-percentile weekly drop line printed in this protocol's detail view.`, cost: '$0 to check', time: 'included in step 5', tx: 0 },
     { when: 'Weekly', what: `Also in the same weekly 10 minutes: check ${p.name}'s own points or rewards page and claim only through links the protocol itself publishes; never pay to claim.`, cost: '$0 to check', time: 'included in step 5', tx: 0 },
     { when: 'Week 12', what: `Log the wallet, dates, amounts and transaction hashes, then unwind in reverse order and move the funds back to cold storage.`, cost: `~${g} exit gas`, time: '10 min', tx: 1 },
   ];
