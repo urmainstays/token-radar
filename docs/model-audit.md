@@ -404,6 +404,40 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 30 — §2 weakness pass + external response disposition
+
+Owner focus: (1) must-fix stays empty, (2) work the documented weakness
+list (§2.1–§2.8 of the audit/weakness report). Dispositions:
+
+- **§2.2 (shot-1 density) — IMPROVED beyond the external "keep" verdict.**
+  The external response advised keeping 15 full rows, assuming more
+  would need zoom < 0.78. Instead, spacing trims at the SAME zoom 0.80
+  (td padding 5→4px, band padding, KPI margins/padding) lift shot 1 to
+  **16 full rows** (row #17 partially visible) with no readability cost —
+  verified by reading the regenerated shot.
+- **§2.6 (peer-miss optics) — CLOSED, two layers.** (a) A caption
+  sentence under the peers table: misses run widest at the smallest
+  sizes and are printed rather than smoothed away. (b) The external
+  proposal's genuinely new element adopted: a `tail` pill on any peer
+  miss ≥ 20× (Rain ×652.50 carries it in shot 2). Their exact footnote
+  text was NOT used — it duplicates the caption and its "outside the
+  P10–P90 band" phrasing conflates a held-out miss with the conformal
+  band. No number changed; `lib/model.ts` and `board.json` untouched,
+  as their §(c) required.
+- **§2.8 (process) — evidence strengthened.** Sandbox fidelity run 5×
+  consecutively: 5/5 exit 0 (7 isolated passes total since the one
+  unexplained transient exit-1, whose output was discarded).
+- **§2.1, §2.3, §2.4, §2.5, §2.7 — structural, no action.** Model
+  ceiling (five-direction closure stands), farm margin fragility and
+  assumption dependence (disclosed, sensitivity machinery already in
+  the dossier), data compromises (printed), byte headroom (59,234 of
+  the owner's 62,500 after this round).
+- The external response's strategic decisions (model locked,
+  §2.1–2.5/2.7/2.8 accepted as structural) agree with the shipped
+  state; its §(e) verification protocol was executed in full:
+  tests 9/9, gate 7/7, sandbox exit 0, func/filter/matrix ALL PASS,
+  official check 14/0.
+
 ## Round 29 — no tab shows a control that cannot act on it
 
 Owner's screenshots of round 28: on Live and Model the locked

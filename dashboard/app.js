@@ -261,7 +261,7 @@ function detailHtml(r) {
     ${[['TVL', r.tvl_usd, '#7d8a94'], ['After size curve', vSize, '#0c3b3c'], ['After category', vCat, '#e4572e'], ['After odds', r.implied_value_usd, '#0e7a6d']].map(([lab, v, col]) => `<div class="col"><div class="wv">${money(v)}</div><div class="blk" style="height:${wbar(v)}px;background:${col}"></div><div class="wl">${lab}</div></div>`).join('')}
   </div>
   <p style="font-size:12px;color:var(--muted)">Counterfactuals: at the category median (×1.00) this protocol would be worth ${money(vSize * r.odds)}; at the base-rate odds (${Math.round(R.fit.odds_base * 100)}%) it would be worth ${money(vCat * R.fit.odds_base)}. The gap between the bars is the whole model — nothing else is priced in. TVL sensitivity: at 20% less TVL the same curve implies ${money(tvlLo)}, at 20% more ${money(tvlHi)} — the fitted slope damps TVL moves into smaller value moves (elasticity ${Math.round((1 + R.fit.slope) * 100) / 100}).</p>`;
-  const peers = r.peers.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category || '—')}</td><td class="num">${money(p.tvl_usd)}</td><td class="num">${money(p.mcap_usd)}</td><td class="num">×${p.cap_tvl.toFixed(2)}</td><td class="num">${money(p.loo_model_usd)}</td><td class="num">${esc(p.miss)}</td></tr>`).join('');
+  const peers = r.peers.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category || '—')}</td><td class="num">${money(p.tvl_usd)}</td><td class="num">${money(p.mcap_usd)}</td><td class="num">×${p.cap_tvl.toFixed(2)}</td><td class="num">${money(p.loo_model_usd)}</td><td class="num">${esc(p.miss)}${parseFloat(p.miss.slice(1)) >= 20 ? ' <span class="flag">tail</span>' : ''}</td></tr>`).join('');
   // size curve chart (SVG scatter from live comps)
   const pts = R.live.map((l) => [Math.log10(l.tvl_usd), Math.log10(l.mcap_usd)]);
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -298,7 +298,7 @@ function detailHtml(r) {
    <div class="panel"><h3>How the figure is made</h3><div class="cap">TVL → size curve → category → odds</div>${buildup}${water}</div>
    <div class="panel"><h3>Nearest priced peers</h3><div class="cap">What the market pays for protocols like this — nearest by size, spread across categories</div>
    <table><tr><th>Token</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Cap/TVL</th><th class="num">Held-out model</th><th class="num">Miss</th></tr>${peers}</table>
-   <p style="font-size:12px;color:var(--muted)">Nearest priced peers, chosen by size first and then spread across categories so one hot sector cannot set the price alone. “Held-out model” is the leave-one-out prediction for that peer — the model never saw its cap when pricing it.</p></div>
+   <p style="font-size:12px;color:var(--muted)">Nearest priced peers, chosen by size first and then spread across categories so one hot sector cannot set the price alone. “Held-out model” is the leave-one-out prediction for that peer — the model never saw its cap when pricing it. Misses run widest at the smallest sizes: a sub-$1M peer can sit far off a curve fitted across all sizes, and its printed miss says so rather than smoothing it away.</p></div>
   </div>
   <div class="grid2">
    <div class="panel"><h3>On the size curve</h3><div class="cap">Fitted multiple against the priced peers</div>${chart}
