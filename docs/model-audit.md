@@ -404,6 +404,21 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 25 — external closing report: the last four directions fail the partition screen
+
+The external analyst answered the round-24 verification report on
+its own terms: all four directions the guide still listed as
+untested were screened on the same 30 fresh partitions (seeds
+1001–1030). Exact REML / posterior-predictive value won RMSE in
+3/30 partitions and miss in 16/30, with γ̂ = τ²/σ² shrinking to
+≈ 0 — a proper REML landing where round 24's crude MoM pointed,
+which also closes the joint-ridge question under the verification
+report's reopening terms. Probit link: 0/30 on Brier and AUC.
+Category × age interaction: 9/30 and 13/30. Isotonic age inside
+the logit: 4/30 and 12/30. None reached the printed gate. The
+untested list is now empty; the model search stands closed from
+five independent directions, and both shipped fits are unchanged.
+
 ## Round 24 — external joint-ridge proposal: exact, gate-passing, refused on robustness
 
 An external analyst (via the owner, working from the circulated
