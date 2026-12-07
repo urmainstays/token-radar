@@ -11,7 +11,7 @@ body{background:var(--paper);color:var(--ink);font:14px/1.45 -apple-system,"Sego
 h1,h2,h3,.serif{font-family:"Avenir Next","Trebuchet MS",-apple-system,"Segoe UI",sans-serif;letter-spacing:-.2px}
 button{cursor:pointer;font:inherit}
 input,select{font:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:0 18px 40px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 18px 40px}
 header.band{background:var(--navy);color:#eaf4f1;margin:0 -18px;padding:16px 22px 14px;border-bottom:4px solid var(--gold)}
 header.band .row{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .logo{display:flex;gap:12px;align-items:center}

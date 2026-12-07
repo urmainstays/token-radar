@@ -404,6 +404,22 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 15 — screenshot readability (criterion 5, owner's catch)
+
+The owner flagged that the screenshots read small, with pale space
+at both sides. The space was the page's own margin (an 1180px
+content column in a 1320px frame) plus a deliberate zoom-out
+(0.78 / 0.68) chosen to fit more content per frame — a real
+trade-off, and it fell hardest on the model cards' small print,
+which is criterion 2's evidence. Rebalanced: the content column is
+now 1280px (the content spans ~97% of the frame; a hair of margin
+remains, as on the reference's own screenshots), and the shot zooms
+are 0.88 / 0.73 / 0.75 — shot 2's zoom was tuned so the complete
+detail, all eight plan steps included, still fits its frame. Every
+image remains inside the gate (≤512 KiB, 1320×1400), the functional
+test still passes in full, and no content changed — only how large
+it is printed.
+
 ## Round 14 — visual polish (criterion 5)
 
 A screenshot-by-screenshot audit against the reference found no
