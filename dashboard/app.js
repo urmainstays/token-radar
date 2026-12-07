@@ -123,20 +123,20 @@ function filtersHtml() {
     ${['board', 'ledger', 'live', 'model'].map((t) => `<button data-tab="${t}" class="${state.tab === t ? 'on' : ''}">${{ board: 'Board', ledger: 'Ledger · all protocols', live: 'Live tokens · priced peers', model: 'Model & validation' }[t]}</button>`).join('')}
   </div>
   <div class="filters"><div class="frow">
-    <div class="fgroup${offB ? ' dis' : ''}"><label>Scenario · verdict</label><div>${chip('all', 'All ' + counts.all)}${chip('FARM NOW', 'Farm now ' + counts['FARM NOW'])}${chip('MARGINAL', 'Marginal ' + counts.MARGINAL)}${chip('SKIP', 'Skip ' + counts.SKIP)}</div></div>
-    <div class="fgroup${offB ? ' dis' : ''}"><label>Tier</label><select id="f-tier"${offB ? ' disabled' : ''}><option value="all">All tiers</option><option value="watchlist">Watchlist</option><option value="off-list">Off-list</option><option value="early">Early</option></select></div>
-    <div class="fgroup${offB ? ' dis' : ''}"><label>Plan cap</label><select id="f-cap"${offB ? ' disabled' : ''}><option>1000</option><option>3000</option><option selected>10000</option><option>30000</option></select></div>
-    <div class="fgroup${offB ? ' dis' : ''}"><label>Drop share <span id="drop-val">${state.drop}%</span></label><input type="range" id="f-drop" min="1" max="20" step="0.5" value="${state.drop}"${offB ? ' disabled' : ''}></div>
-    <div class="fgroup${offB ? ' dis' : ''}"><label>Horizon <span id="wk-val">${state.weeks} wk</span></label><input type="range" id="f-weeks" min="4" max="26" step="1" value="${state.weeks}"${offB ? ' disabled' : ''}></div>
-    <div class="fgroup${state.tab === 'model' ? ' dis' : ''}"><label>Search</label><input type="text" id="f-q" placeholder="name, slug, category, chain…" value="${esc(state.q)}"${state.tab === 'model' ? ' disabled' : ''}></div>
-    <div class="fgroup${state.tab === 'model' ? ' dis' : ''}"><label>Category</label><select id="f-cat"${state.tab === 'model' ? ' disabled' : ''}><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="fgroup${offB ? ' dis' : ''}"><label>Chain</label><select id="f-chain"${offB ? ' disabled' : ''}><option value="all">All chains</option>${chains.map((c) => `<option ${state.chain === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="fgroup${state.tab === 'model' ? ' dis' : ''}"><label>Sort</label>${state.tab === 'ledger'
+    <div class="fgroup${offB ? ' gone' : ''}"><label>Scenario · verdict</label><div>${chip('all', 'All ' + counts.all)}${chip('FARM NOW', 'Farm now ' + counts['FARM NOW'])}${chip('MARGINAL', 'Marginal ' + counts.MARGINAL)}${chip('SKIP', 'Skip ' + counts.SKIP)}</div></div>
+    <div class="fgroup${offB ? ' gone' : ''}"><label>Tier</label><select id="f-tier"${offB ? ' disabled' : ''}><option value="all">All tiers</option><option value="watchlist">Watchlist</option><option value="off-list">Off-list</option><option value="early">Early</option></select></div>
+    <div class="fgroup${offB ? ' gone' : ''}"><label>Plan cap</label><select id="f-cap"${offB ? ' disabled' : ''}><option>1000</option><option>3000</option><option selected>10000</option><option>30000</option></select></div>
+    <div class="fgroup${offB ? ' gone' : ''}"><label>Drop share <span id="drop-val">${state.drop}%</span></label><input type="range" id="f-drop" min="1" max="20" step="0.5" value="${state.drop}"${offB ? ' disabled' : ''}></div>
+    <div class="fgroup${offB ? ' gone' : ''}"><label>Horizon <span id="wk-val">${state.weeks} wk</span></label><input type="range" id="f-weeks" min="4" max="26" step="1" value="${state.weeks}"${offB ? ' disabled' : ''}></div>
+    <div class="fgroup${state.tab === 'model' ? ' gone' : ''}"><label>Search</label><input type="text" id="f-q" placeholder="name, slug, category, chain…" value="${esc(state.q)}"${state.tab === 'model' ? ' disabled' : ''}></div>
+    <div class="fgroup${state.tab === 'model' ? ' gone' : ''}"><label>Category</label><select id="f-cat"${state.tab === 'model' ? ' disabled' : ''}><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="fgroup${offB ? ' gone' : ''}"><label>Chain</label><select id="f-chain"${offB ? ' disabled' : ''}><option value="all">All chains</option>${chains.map((c) => `<option ${state.chain === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="fgroup${state.tab === 'model' ? ' gone' : ''}"><label>Sort</label>${state.tab === 'ledger'
       ? `<select id="f-sort"><option value="snap">Snapshot order</option><option value="tvl">TVL</option><option value="rank">Board rank</option></select>`
       : state.tab === 'live'
         ? `<select id="f-sort"><option value="snap">Snapshot order</option><option value="tvl">TVL</option><option value="mcap">Market cap</option><option value="captvl">Cap ÷ TVL</option><option value="miss">Held-out miss</option></select>`
         : `<select id="f-sort"${state.tab === 'model' ? ' disabled' : ''}><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="net">Net after T-bill</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select>`}</div>
-    <div class="fgroup"><label>&nbsp;</label><div><button class="btn" id="f-reset">Reset</button> <button class="btn" id="f-csv">CSV</button> <button class="btn" id="f-json">JSON</button></div></div>
+    <div class="fgroup${state.tab === 'model' ? ' gone' : ''}"><label>&nbsp;</label><div><button class="btn" id="f-reset">Reset</button> <button class="btn" id="f-csv">CSV</button> <button class="btn" id="f-json">JSON</button></div></div>
   </div>${state.tab === 'live' ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Verdict, tier, cap, sliders and chain price the pre-token board — these peers already record a token, so those controls live on the Board tab. Search, category and sort work on this list.</p>' : state.tab === 'model' ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Model &amp; validation is a reading page — the Scenario Lab prices the Board tab, where every control is live.</p>' : ''}
   <div id="scen-line" style="margin-top:8px;font-size:12.5px"></div></div>`;
 }
@@ -344,11 +344,11 @@ function render() {
 }
 function bind() {
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { state.tab = b.getAttribute('data-tab'); render(); }));
-  // The Scenario Lab acts on the board alone. Using any of its controls
-  // from another tab switches to the board and applies the control
-  // there: a control that silently changes nothing is a broken control
-  // (round 22 — on the ledger tab every filter re-rendered the same
-  // 758 rows whatever was picked).
+  // The Scenario Lab is tab-aware (round 28/29): on the Board and the
+  // Ledger every control filters that tab's list in place; on Live
+  // only search, category and sort show, because the rest price
+  // pre-token farm plans; on Model the lab is hidden — a reading page
+  // shows no controls that cannot act on it.
   document.querySelectorAll('[data-verdict]').forEach((b) => b.addEventListener('click', () => { state.verdict = b.getAttribute('data-verdict'); render(); }));
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
   on('#f-tier', 'change', (e) => { state.tier = e.target.value; if (state.tab === 'board') render(); else refreshList(); });

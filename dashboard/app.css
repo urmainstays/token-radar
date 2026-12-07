@@ -53,7 +53,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tabs button{background:var(--paper2);color:var(--ink);border:1px solid var(--line);border-bottom:none;border-radius:3px 3px 0 0;padding:7px 16px;font-weight:600}
 .tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .filters{background:var(--card);border:1px solid var(--line);border-radius:0 3px 3px 3px;padding:8px 12px}
-.fgroup.dis{opacity:.45}
+.fgroup.gone,.filters.gone,.gone{display:none}
 button:disabled,select:disabled,input:disabled{cursor:not-allowed}
 .frow{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 .fgroup{display:flex;flex-direction:column;gap:3px}

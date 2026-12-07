@@ -404,6 +404,23 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 29 — no tab shows a control that cannot act on it
+
+Owner's screenshots of round 28: on Live and Model the locked
+controls still displayed the Board's leftover state (Skip chip
+lit, Tier "Early", Chain "Aleo") — inert controls wearing another
+tab's settings. Fix: a control group is now rendered only where
+it can act. Live shows just Search, Category, its peer Sort and
+the export/reset buttons, plus the explanatory note; Model shows
+no lab controls at all, only the slim panel with the reason.
+Board and Ledger are unchanged and the screenshots are
+byte-identical to round 26. Two defects were caught by the suites
+during this round and fixed before shipping: a CSS specificity
+tie (`.fgroup{display:flex}` overriding `.gone`) and the Model
+note initially landing inside the hidden panel. Tests 9/9, gate
+7/7, sandbox deterministic, func + filter + matrix all pass,
+zero JS errors. Dashboard source 58,994 bytes.
+
 ## Round 28 — the Scenario Lab is tab-aware (supersedes round 27)
 
 Owner verdict on round 27: "now it can't be clicked?" — locking

@@ -3,9 +3,10 @@
 // search, category, chain, every sort, reset, the CSV/JSON exports,
 // pins/compare, row-to-detail, and — since round 28 — the tab-aware
 // Scenario Lab: on the Ledger every control filters the ledger in
-// place (board fields joined by slug), on Live search/category/sort
-// work in place while the pre-token controls stay locked, and on
-// Model the lab is locked with a printed reason. Expected
+// place (board fields joined by slug), on Live only the controls
+// that act on the peer list are shown, and on Model the lab panel
+// is hidden entirely — no tab shows a control that cannot act on
+// it, in whatever state another tab left it. Expected
 // counts are computed from the shipped board data (out/data.js), not
 // hardcoded. Run after a build: node tools/filter-test.mjs
 import { createRequire } from 'node:module';
@@ -143,9 +144,9 @@ check('row click opens that protocol detail', await page.evaluate((n) => documen
 await page.click('#back'); await page.waitForTimeout(200);
 check('back returns to the board', (await rows()) === 213);
 
-// --- round 28: the lab is tab-aware — on the Ledger every control
-// filters the ledger in place; on Live the list controls work and
-// the pre-token controls stay locked; on Model the lab is locked ---
+// --- round 28/29: the lab is tab-aware — on the Ledger every
+// control filters the ledger in place; on Live only the controls
+// that act on the peer list are shown; on Model the lab is hidden ---
 const listRows = () => page.evaluate(() => document.querySelectorAll('#main table tr').length - 1);
 const firstCell = () => page.evaluate(() => document.querySelectorAll('#main table tr')[1].querySelector('td').textContent);
 await page.click('.tabs button[data-tab="ledger"]'); await page.waitForTimeout(200);
@@ -176,7 +177,7 @@ await page.fill('#f-q', 'ranked-early'); await page.waitForTimeout(250);
 }
 await page.fill('#f-q', ''); await page.waitForTimeout(200);
 await page.click('.tabs button[data-tab="live"]'); await page.waitForTimeout(200);
-check('tier stays locked on the Live tab (peers already record a token)', await page.evaluate(() => document.querySelector('#f-tier').disabled));
+check('board-only controls are not shown on the Live tab', await page.evaluate(() => document.querySelector('#f-tier').offsetParent === null && document.querySelector('[data-verdict="SKIP"]').offsetParent === null && document.querySelector('#f-chain').offsetParent === null));
 await page.selectOption('#f-cat', 'Dexs'); await page.waitForTimeout(200);
 {
   const expected = R.live.filter((l) => (l.category || '(none)') === 'Dexs').length;
@@ -190,8 +191,7 @@ await page.selectOption('#f-sort', 'mcap'); await page.waitForTimeout(200);
 }
 await reset();
 await page.click('.tabs button[data-tab="model"]'); await page.waitForTimeout(200);
-check('search is locked on the Model tab', await page.evaluate(() => document.querySelector('#f-q').disabled));
-check('tier is locked on the Model tab', await page.evaluate(() => document.querySelector('#f-tier').disabled));
+check('on the Model tab every lab control is hidden and the reason shows', await page.evaluate(() => document.querySelector('#f-q').offsetParent === null && [...document.querySelectorAll('p')].some((p) => p.textContent.includes('reading page') && p.getBoundingClientRect().height > 0)));
 await page.click('.tabs button[data-tab="board"]'); await page.waitForTimeout(200);
 await reset();
 
