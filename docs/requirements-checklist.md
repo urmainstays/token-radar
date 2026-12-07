@@ -1,7 +1,9 @@
-# Requirements Checklist — token-radar-01 (v2, preparation phase)
+# Requirements Checklist — token-radar-01 (v2)
 
-Verified: 2026-12-07 (WIB). Sources are live/official, re-fetched in this session.
-Hard rules (owner): NEVER SUBMIT, NEVER PUSH. No connected accounts, no API key / login.
+Verified: 2026-12-07 (WIB), re-verified end-to-end in round 20 against the
+live requirements. Sources are live/official, re-fetched in this session.
+Hard rules (owner): NEVER SUBMIT. Push authorized via the repo's deploy
+key only. No connected accounts, no API key / login.
 Build, test, audit, package, stop, report.
 
 ## Sources used as evidence
@@ -27,13 +29,13 @@ Build, test, audit, package, stop, report.
   competition.yaml / the competition bundle; cli/ and harness/ can be rebuilt under
   the same bundle_sha256. Conclusion: competition content is current; no newer
   competition bundle is evidenced.
-- Residual risk: site kit *level* is only exposed via the `x-makefun-kit-level`
-  response header, which the text fetch does not expose. Local CLI reports
-  `0.1.0 (kit level 143, build 8421c0ca30aa)`. Mitigation, mandatory before the
-  packaging phase: run `node cli/makefun.mjs bundle --dry-run --json` — per
-  skill.md the CLI warns once when its level is below the site's, and bundle
-  must list this Muse session. If it warns, re-download the dev kit officially
-  (`GET /c/token-radar-01/kit`) and re-verify every hash before bundling.
+- Kit level: the dev kit was re-downloaded officially
+  (`GET /c/token-radar-01/kit`) — **level 145** is in force and is what
+  bundle/check run with. Against 143 only `cli/makefun.mjs` and
+  `kit.json` differ; every competition file is byte-identical, and the
+  bundle hash still equals the live escrow rules hash (re-verified in
+  round 20 from a fresh requirements fetch). Re-check the level once
+  more on submit day.
 - Snapshot facts: as_of 2026-11-14, source DefiLlama https://api.llama.fi/protocols
   fetched 2026-11-14T01:18:33.201Z, floor_usd $50,000,000, protocols 758, watchlist 40.
 
@@ -43,18 +45,21 @@ Build, test, audit, package, stop, report.
 |---|---|---|
 | Node.js >= 22.18 | Bounty page + requirements prerequisite. Local: `node --version` = **v24.22.1** (newer major counts). Sandbox grader pins node22 image — code must not use Node 24-only APIs. | `node --version`; sandbox-fidelity run without Docker (exact Node 22 behaviour where feasible, as in v1 docs) |
 | Browser for screenshots | Playwright chromium present: `~/.cache/ms-playwright/chromium-1254` + headless shell, playwright 1.65.2 | open dashboard from disk, capture 3 screenshots |
-| Repo created after 2026-11-14T10:00:00Z | requirements check `repo_created_after_open` | new repo in v2 phase only; record creation time. Still missing: GitHub owner/repo + wallet — NEVER guess (same open item as v1) |
-| OSI license | starter LICENSE (MIT text) passes per requirements; SPDX line also accepted | check LICENSE at packaging |
+| Repo created after 2026-11-14T10:00:00Z | requirements check `repo_created_after_open` | `urmainstays/token-radar`, created 2026-12-07T03:00:08Z (GitHub API); owner's wallet in `.makefun/owner.json` |
+| OSI license | `license_osi` decides from the root licence file carrying an OSI-approved SPDX-License-Identifier | LICENSE is byte-identical to the kit starter's and opens with `SPDX-License-Identifier: MIT`. (GitHub's own classifier shows NOASSERTION for this file; the site's check reads the SPDX line, not GitHub's badge.) |
 
 ## Deliverables (from RULES.txt + requirements, live wins on conflict)
 
-- [ ] `main.ts` at repo root, Node 22, reads `/input/snapshot.json` (via MAKEFUN_* env / own location, never relative cwd), writes `/output/board.json`, dashboard data, copies `dashboard/` + `screenshots/` to `/output`, writes `/output/dossier.json` via `buildDossier` from `vendor/makefun-board.ts`.
-- [ ] `vendor/makefun-board.ts` byte-identical to kit starter (sha256 9ca51b6e…).
-- [ ] `dashboard/` static, renders with **no network**: no http:// / https:// in any HTML attribute, CSS, or JS import.
-- [ ] `board.json`: object with `rows`, 100-4,000 rows, <= 8 MiB.
-- [ ] `screenshots/`: 3-4 PNG/JPEG.
-- [ ] `dossier.json` via buildDossier.
-- [ ] Transcript bundle (kit CLI `bundle`) — packaging phase only, see Transcript gate.
+- [x] `main.ts` at repo root, Node 22, reads `/input/snapshot.json` (via MAKEFUN_* env / own location, never relative cwd), writes `/output/board.json`, dashboard data, copies `dashboard/` + `screenshots/` to `/output`, writes `/output/dossier.json` via `buildDossier` from `vendor/makefun-board.ts`.
+- [x] `vendor/makefun-board.ts` byte-identical to kit starter (sha256 9ca51b6e…).
+- [x] `dashboard/` static, renders with **no network**: no http:// / https:// in any HTML attribute, CSS, or JS import.
+- [x] `board.json`: object with `rows`, 100-4,000 rows, <= 8 MiB. (213 rows.)
+- [x] `screenshots/`: 3-4 PNG/JPEG. (3 JPEG, 1320×1400, each ≤ 512 KiB.)
+- [x] `dossier.json` via buildDossier.
+- [x] Transcript bundle (kit CLI `bundle`) — regenerated at every commit; the final one is made at submit time, see Transcript gate.
+- [x] Submission-time branding checks (round 19): `repo_readme` — the three
+  live make.fun badges are in README.md at HEAD; `repo_about` — the owner
+  set description/homepage/topics on GitHub, API-verified exact.
 
 ## Gate — 7 sealed scorer checks (RULES.txt, verbatim thresholds)
 
@@ -113,6 +118,9 @@ Finalist review: places 1-5 held, 60 min. Dev screening line at place 40 for fin
 
 ## Still open / blockers
 
-1. GitHub owner/repo + wallet address — not provided; never guess. Needed only at packaging/submission-prep, which is out of scope until owner says so.
-2. Kit CLI level vs site level — see mitigation above.
-3. Docker not installed on this machine (known from v1) — sandbox fidelity proven without it.
+1. Nothing blocks the build. Submit-time only (owner's actions): set the
+   final commit, regenerate the transcript bundle at that commit with the
+   newest kit, re-check the kit level that day, run the official check
+   once more, then submit before 2026-12-14 10:00 UTC. The last entry
+   before the deadline is the final one.
+2. Docker not installed on this machine (known from v1) — sandbox fidelity proven without it.
