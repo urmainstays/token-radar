@@ -404,6 +404,30 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 24 — external joint-ridge proposal: exact, gate-passing, refused on robustness
+
+An external analyst (via the owner, working from the circulated
+push guide) proposed replacing the two-stage value fit with a
+JOINT ridge / mixed-effects fit: intercept, slope and category
+dummies estimated simultaneously, penalty λ on the dummies only.
+Their report was verified in our lab to the sixth decimal —
+baseline reproduction exact, and at λ = 14 all five printed value
+splits improve (LOO ×3.615 / RMSE 0.876484, 2F 0.877980, WF ×2.141
+/ 0.897472), with λ ∈ [14, 18] passing and the rolling-origin
+80% cut worsening (×6.78 vs ×6.50, disclosed in their own report).
+It is the first candidate ever to pass the printed gate, and the
+mechanism is principled and was genuinely untested. It is still
+refused, on the robustness standard this project has applied
+since round 6: on 30 fresh random partitions the joint fit beats
+the shipped two-stage fit on RMSE in only 16/30 and on median miss
+in only 12/30 (λ = 16: 16/30 and 14/30) — a coin flip, where the
+admitted odds pooling won 18/20 placebos plus a paired ablation.
+A method-of-moments decomposition of the joint fit likewise puts
+the category-effect variance at ≈ 0 once the slope is fitted
+jointly. The printed-fold gains do not generalise across
+partitions, so the improvement is fold luck at a tuned λ, not
+signal. Not shipped; the two-stage fit stands.
+
 ## Round 23 — the push for a clear value win: six new mechanisms, none admitted
 
 At the owner's direction the formally closed search reopened for
