@@ -30,8 +30,9 @@ function scenFarm(r, cap, dropPct, weeks) {
   const net = netFees - tbill;
   const hours = 0.75 + weeks * (10 / 60);
   const perHour = net / hours;
-  const verdict = net > 0 && perHour >= 5 ? 'FARM NOW' : netFees > 0 ? 'MARGINAL' : 'SKIP';
-  return { drop, fees, netFees, tbill, net, hours, perHour, verdict };
+  const netHalf = drop / 2 - fees - tbill;
+  const verdict = net > 0 && perHour >= 5 && netHalf > 0 ? 'FARM NOW' : netFees > 0 ? 'MARGINAL' : 'SKIP';
+  return { drop, fees, netFees, tbill, net, netHalf, hours, perHour, verdict };
 }
 const vClass = (v) => (v === 'FARM NOW' ? 'v-farm' : v === 'MARGINAL' ? 'v-marg' : 'v-skip');
 const vLabel = (v) => (v === 'FARM NOW' ? 'Farm now' : v === 'MARGINAL' ? 'Marginal' : 'Skip');
@@ -47,7 +48,7 @@ function headerHtml() {
     <div class="kpi"><div class="lab">Band honesty</div><div class="big">${k.band50}% / ${k.band80}%</div><div class="note">printed 50% / 80% bands, measured leave-one-out · walk-forward ${k.band50_walk}% / ${k.band80_walk}%</div></div>
     <div class="kpi"><div class="lab">Token odds · Brier</div><div class="big">${k.brier} / ${k.brier_base}</div><div class="note">model vs base rate · AUC ${k.auc} · ${R.fit.odds_n} peers</div></div>
     <div class="kpi"><div class="lab">Terms that survived</div><div class="big">${R.value_terms.filter((t) => t.kept).length} of ${R.value_terms.length}</div><div class="note">each candidate kept only if it won held-out; placebos rejected</div></div>
-    <div class="kpi"><div class="lab">Worth farming</div><div class="big">${k.farm_now} of ${R.meta.rows}</div><div class="note">clear the T-bill carry at the median case · ${k.marginal} marginal, ${k.skip} skip</div></div>
+    <div class="kpi"><div class="lab">Worth farming</div><div class="big">${k.farm_now} of ${R.meta.rows}</div><div class="note">clear the T-bill carry even at half the drop share · ${k.marginal} marginal, ${k.skip} skip</div></div>
     <div class="kpi"><div class="lab">Watchlist covered</div><div class="big">${k.covered}/${k.watchlist}</div><div class="note">+${R.meta.rows - k.covered} pre-token rows beyond the list</div></div>
   </div>
   <p style="margin:2px 2px 0;font-size:13px">Implied value = TVL × fitted multiple (what a launch would fetch) × token odds (how often peers this age record one). Both halves are fitted on this snapshot alone; every coefficient below is recomputed from the board data in this page.</p>`;
@@ -180,7 +181,7 @@ function modelHtml() {
   return `<div class="grid2"><div class="panel"><h3>Category multipliers (shrunk, λ=20)</h3><div class="cap">Fitted on the priced comps' residuals after the size curve; shrunk hard toward ×1.00 because the placebo test showed most category signal is noise.</div><table><tr><th>Category</th><th class="num">×</th></tr>${cats}</table></div>
   <div class="panel"><h3>How to read this page</h3><p style="font-size:13px">The board's job is narrow: find protocols whose token does not exist yet, say what that token would be worth if the record stayed as it is, and give a farm plan whose costs are printed. It does not predict that a token will launch, or when.</p>
   <p style="font-size:13px">What would change our mind: a candidate term (growth, age, chain count, an interaction) beating the kept model on <i>both</i> held-out folds and the walk-forward split. Each was tried; each is printed in the term tables on the board with the numbers that rejected it. The one feature we refused to try is anything derived from the watchlist itself — the list is built from the answer, so it leaks by construction.</p>
-  <p style="font-size:13px">Farm verdicts use the median case: a plan is FARM NOW when its modelled net, after gas and the T-bill carry on the deposit, is positive and pays at least $5 per hands-on hour. The pessimistic P25 case is printed on every detail view as the risk line.</p></div></div>`;
+  <p style="font-size:13px">Farm verdicts are precision-first: a plan is FARM NOW only when its median-case net, after gas and the T-bill carry on the deposit, is positive, pays at least $5 per hands-on hour, AND still clears the carry if the drop arrives at half the assumed share — the drop share is the least-known input, so the verdict must survive being wrong about it by 2×. Under the median case alone 69 plans passed and only 16 survived that stress; the other 53 are printed as marginal, with the reason, not hidden. The pessimistic P25 case is printed on every detail view as the risk line.</p></div></div>`;
 }
 
 function detailHtml(r) {
@@ -242,7 +243,7 @@ function detailHtml(r) {
   <div class="grid2">
    <div class="panel"><h3>On the size curve</h3><div class="cap">Fitted multiple against the priced peers</div>${chart}</div>
    <div class="panel"><h3>Farm verdict · <span class="${vClass(f.verdict)}">${vLabel(f.verdict)}</span></h3>
-   <p style="font-size:13px">The modelled drop of ${money(f.drop)} ${f.netFees > 0 ? 'covers the fees' : 'does not cover the fees'} (${money(f.fees)})${f.net >= 0 ? ' and the T-bill carry' : ' but not the T-bill carry'} (${money(f.tbill)}) on a ${moneyFull(state.cap)} plan deposit — worth it only if the drop share or your size beats the plan.</p>
+   <p style="font-size:13px">The modelled drop of ${money(f.drop)} ${f.netFees > 0 ? 'covers the fees' : 'does not cover the fees'} (${money(f.fees)})${f.net >= 0 ? ' and the T-bill carry' : ' but not the T-bill carry'} (${money(f.tbill)}) on a ${moneyFull(state.cap)} plan deposit. Stress test: at half the drop share the net is ${money(f.netHalf)} — ${f.netHalf > 0 ? 'this plan still clears its carry, which is what FARM NOW requires' : 'this plan does not survive a 2× miss on the drop share, so it is not called FARM NOW'}.</p>
    <table><tr><th>At risk</th><th class="num">Fees</th><th class="num">Modelled drop</th><th class="num">Net of fees</th><th class="num">Net after T-bill</th><th class="num">Hands-on</th><th class="num">Net/hour</th></tr>
    <tr><td>${moneyFull(state.cap)}</td><td class="num">${money(f.fees)}</td><td class="num">${money(f.drop)}</td><td class="num">${money(f.netFees)}</td><td class="num">${money(f.net)}</td><td class="num">${f.hours.toFixed(2)}h</td><td class="num"><b>${money(f.perHour)}</b></td></tr></table>
    <p style="font-size:12px;color:var(--muted)">${esc(R.scenario.gas_note)} Here $${r.gas_usd.toFixed(2)} on ${esc(r.gas_chain)}. Risk line (P25 case): the same plan priced at the band's low end nets ${money(scenFarm({ ...r, value_if_usd: r.band25[0] / r.odds }, state.cap, state.drop, state.weeks).net)}.</p>

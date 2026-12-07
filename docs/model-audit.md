@@ -38,6 +38,24 @@ Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
 (intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
 listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
+## Farm hurdle round 2 — precision over count (2026-12-07)
+
+Stress audit of the shipped median-case hurdle: of the 69 FARM NOW rows,
+only **2** stayed profitable at the P25 value case, **16** at half the
+assumed drop share, 65 at 3× gas. The verdict was therefore fragile
+exactly where the model is least certain — the drop share. New rule:
+FARM NOW requires the median case (net after carry > 0, ≥ $5/h) **and**
+a positive net at half the drop share (3.75% instead of 7.5%). Result:
+**16 FARM NOW / 182 MARGINAL / 3 SKIP**. The 53 demoted rows are not
+hidden; the dashboard prints the stress result on every detail view.
+Odds calibration was audited in the same round: the shipped fit's
+out-of-fold calibration slope is 1.035 with intercept 0.11 and ECE
+0.043 — already calibrated; Platt, temperature and isotonic
+recalibration all made the honest Brier worse (0.207–0.238) and were
+rejected. A "name contains a space" feature improved all three splits
+marginally (Brier 0.198–0.216) and was still rejected: no mechanism,
+effect within noise, and it would read as noise-mining in this audit.
+
 ## Token odds — logistic, cross-sectional
 
 Universe: board-like peers (same set-aside categories excluded) with a

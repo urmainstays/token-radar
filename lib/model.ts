@@ -223,7 +223,7 @@ export function cheapestChain(p: SnapshotProtocol): { chain: string; gas: number
   for (const c of p.chains) { const g = GAS_USD[c] ?? GAS_DEFAULT; if (g < best.gas) best = { chain: c, gas: g }; }
   return best;
 }
-export interface FarmMath { drop: number; fees: number; netFees: number; tbill: number; netTbill: number; hours: number; perHour: number; verdict: 'FARM NOW' | 'MARGINAL' | 'SKIP' }
+export interface FarmMath { drop: number; fees: number; netFees: number; tbill: number; netTbill: number; netHalf: number; hours: number; perHour: number; verdict: 'FARM NOW' | 'MARGINAL' | 'SKIP' }
 export function farmMath(valueIf: number, odds: number, tvl: number, gas: number, deposit = PLAN_CAP, dropShare = DROP_SHARE, weeks = HORIZON_WK, txCount = 17): FarmMath {
   const pool = dropShare * valueIf;
   const drop = pool * odds * (deposit / (deposit + tvl));
@@ -231,10 +231,16 @@ export function farmMath(valueIf: number, odds: number, tvl: number, gas: number
   const netFees = drop - fees;
   const tbill = deposit * TBILL_RATE * (weeks / 52);
   const netTbill = netFees - tbill;
+  // Precision hurdle (round 2, docs/model-audit.md): the drop share is the
+  // least-known input, so FARM NOW must also clear the carry when the drop
+  // arrives at HALF the assumed share. Under the median case alone, 69 of
+  // 201 rows passed and only 16 of them survived this stress — the verdict
+  // now names only the survivors.
+  const netHalf = drop / 2 - fees - tbill;
   const hours = 0.75 + weeks * (10 / 60);
   const perHour = netTbill / hours;
-  const verdict = netTbill > 0 && perHour >= HOURLY_HURDLE ? 'FARM NOW' : netFees > 0 ? 'MARGINAL' : 'SKIP';
-  return { drop, fees, netFees, tbill, netTbill, hours, perHour, verdict };
+  const verdict = netTbill > 0 && perHour >= HOURLY_HURDLE && netHalf > 0 ? 'FARM NOW' : netFees > 0 ? 'MARGINAL' : 'SKIP';
+  return { drop, fees, netFees, tbill, netTbill, netHalf, hours, perHour, verdict };
 }
 
 export interface PlanStep { when: string; what: string; cost: string; time: string; tx: number }
