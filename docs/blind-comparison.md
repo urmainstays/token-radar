@@ -9,15 +9,15 @@ each build's own dashboard.
 | # | Criterion | Reference (radar-3) | Ours (lens-2) | Verdict |
 |---|---|---|---|---|
 | 1 | Working radar / coverage | 198 rows, watchlist 40/40, ledger 758/758 | 201 rows, watchlist 40/40, ledger 758/758, token-no-cap counted separately | **Win, small** — same coverage, slightly fuller accounting |
-| 2 | Value model | LOO miss ×3.63, walk-forward ×2.20, odds Brier 0.163 / AUC 0.842, 5-6 terms tested | LOO miss ×3.66, walk-forward ×2.17, odds Brier 0.203 / AUC 0.744, 4 value terms + odds terms tested, placebo + leakage audit printed | **Lose** — value model is a tie (their LOO better by 0.03, our walk-forward better by 0.03), but their token-odds fit is clearly stronger (Brier 0.163 vs 0.203). First differing criterion with a real gap |
-| 3 | Farm plans | 8 steps, costed, sensitivity, break-evens; 15 FARM NOW of 198 | 8 steps, costed, sensitivity, break-evens, exit trigger, P25 risk line; 72 FARM NOW of 201 under the documented median-case hurdle | **Tie, with a risk** — plan quality is comparable and ours adds the scenario machinery, but 72 farm-now reads less discriminating than 15; the hurdle definition is printed on the page, which is our defence |
+| 2 | Value model | LOO miss ×3.63, walk-forward ×2.20, odds Brier 0.163 / AUC 0.842, 5-6 terms tested | LOO miss ×3.66, walk-forward ×2.17, odds Brier 0.199 / AUC 0.756 after round 2 (age hinge at 2y + growth, admitted only after improving 2-fold, 5-fold and walk-forward), 4 value terms + odds terms tested, placebo + leakage audit printed | **Lose** — value model is a tie (their LOO better by 0.03, our walk-forward better by 0.03), but their token-odds fit is still stronger (Brier 0.163 vs 0.199). First differing criterion with a real gap |
+| 3 | Farm plans | 8 steps, costed, sensitivity, break-evens; 15 FARM NOW of 198 | 8 steps, costed, sensitivity, break-evens, exit trigger, P25 risk line; 69 FARM NOW of 201 under the documented median-case hurdle | **Tie, with a risk** — plan quality is comparable and ours adds the scenario machinery, but 69 farm-now reads less discriminating than 15; the hurdle definition is printed on the page, which is our defence |
 | 4 | Dashboard as a page | Sortable/filterable, detail per protocol | Same, plus Scenario Lab live re-rank with flip counter, compare pins (2-3), bootstrap confidence badge + risk flags per row | **Win** — strictly more working machinery, all visible in the screenshots |
 | 5 | Looks made | Warm paper + navy + gold, serif, dense | Same visual family by design (baseline), own wording and numbers throughout | **Tie** — indistinguishable in polish at screenshot distance; theirs is marginally denser in the board rows |
 
 ## Bottom line
 
 On the judge's own ordering, criterion 2 is where this entry can lose:
-the reference's odds model (Brier 0.163) is better than ours (0.203) on
+the reference's odds model (Brier 0.163) is better than ours (0.199) on
 the same snapshot. We win criteria 1 and 4, tie 3 and 5. That is a
 competitive entry, not a proven superior one — superiority is decided
 only by the official pairwise judge on the final dossier, and no honest
