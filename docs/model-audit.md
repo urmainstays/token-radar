@@ -404,6 +404,31 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 21 — dark-scheme viewers rendered white text (owner's catch)
+
+Opening the standalone dashboard in a dark-scheme viewer, the owner
+hit white, unreadable text on the inactive tabs, the tier chips and
+the filter selects, with dropdown options invisible until hover.
+Root cause: the page never declared its colour scheme, and those
+controls carried no explicit text colour, so a dark-scheme user
+agent was free to paint its own light text on our light surfaces.
+The page is a light design and now says so: a `color-scheme: light`
+meta tag and CSS declaration, plus explicit ink colour on tabs,
+chips, inputs, selects and options. Light-scheme rendering is
+unchanged in substance: shots 1–2 are byte-identical, and shot 3
+differs only in the native select faces, visually verified.
+
+## Round 20 — full re-verification sweep
+
+Owner-requested re-check from scratch against the live
+requirements: rules hash unchanged (ea1c9dcc… = kit 145), vendor
+byte-identical, screenshots inside the gate, secret scan clean.
+GitHub's license classifier shows NOASSERTION for the starter
+LICENSE; the site's license_osi check reads the root file's SPDX
+line, which the file carries — compliant by the check's own spec.
+The stale preparation-phase checklist was refreshed. No code or
+numbers changed.
+
 ## Round 19 — external audit, verified point by point
 
 An outside audit of the public repo arrived via the owner. Its
