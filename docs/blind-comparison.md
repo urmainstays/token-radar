@@ -16,23 +16,26 @@ each build's own dashboard.
 
 ## Bottom line
 
-On the judge's own ordering, criterion 2 is where this entry can lose:
-the reference's odds model (Brier 0.163/0.168 by fold) now trails ours (0.161, walk-forward 0.199 vs their 0.281) on
-the same snapshot. We win criteria 1 and 4, tie 3 and 5. That is a
-competitive entry, not a proven superior one — superiority is decided
-only by the official pairwise judge on the final dossier, and no honest
+On the judge's own ordering: we win criteria 1, 3 and 4 on the measured
+record, criterion 2 leans our way (value a tie — their LOO better by
+0.03, our walk-forward better by 0.03 — and odds ahead on Brier and
+walk-forward, level on AUC), and criterion 5 is competitive, decided by
+judge taste. That is a competitive entry, not a proven superior one —
+superiority is decided only by the official pairwise judge on the final
+dossier, against a field larger than this one reference, and no honest
 claim beyond this table is available before that.
 
-Known open items before any packaging decision (owner's call):
-1. Owner/repo for GitHub + wallet address — still not provided, never guessed.
-2. Transcript bundle: `bundle --dry-run --json` (run 2026-12-07) collects
-   2 Muse sessions for this repo, the app system prompt, and AGENTS.md,
-   at CLI `0.1.0+kit.143`, repo commit recorded, working tree clean.
-   It warns that 0 usage rows are attached to the Muse sessions and that
-   an entry can be rejected on that where transcripts are required.
-   Attaching usage rows is a packaging-phase step that was NOT executed
-   here: the procedure for it comes from the kit CLI's own help text,
-   which did not pass this session's safety check, so it is left for the
-   owner to approve explicitly before anyone follows it.
-3. Kit level: dry-run reports kit.143 as in the preparation phase; no
-   level warning was printed by the dry-run itself.
+Packaging state (updated 2026-12-07, supersedes the preparation-phase
+notes that stood here):
+1. Repo `urmainstays/token-radar` is public, created by the owner after
+   the competition opened; the owner's wallet is recorded in
+   `.makefun/owner.json`; GitHub About (description, homepage, topics)
+   is set and API-verified; the README carries the official badges.
+2. Transcript bundle is regenerated at the current commit with the
+   kit-145 CLI: 13 Muse sessions collected whole, usage exported with
+   the kit's documented SELECT (146 rows read, 105 attached; 5
+   background sessions hold no usage rows in the database). Official
+   check: 14 passed / 0 failed.
+3. Kit level 145 is in force; its bundle hash equals the live escrow
+   rules hash (ea1c9dcc…), re-verified from a fresh live requirements
+   fetch on 2026-12-07. Re-check once more on submit day.
