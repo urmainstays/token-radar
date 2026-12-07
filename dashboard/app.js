@@ -288,7 +288,7 @@ function detailHtml(r) {
   const beRatio = f.drop > 0 ? (f.fees + f.tbill) / f.drop : Infinity;
   const beOddsPct = r.odds * beRatio * 100;
   const beValue = r.value_if_usd * beRatio;
-  const plan = r.plan.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.when)}</td><td>${esc(s.what)}</td><td class="num">${esc(s.cost)}</td><td class="num">${esc(s.time)}</td><td class="num">${s.tx}</td></tr>`).join('');
+  const plan = r.plan.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.when)}</td><td>${esc(s.what)}</td><td class="num">${esc(s.cost)}</td><td class="num ptime">${esc(s.time)}</td><td class="num">${s.tx}</td></tr>`).join('');
   return `<p><button class="btn" id="back">← Back to board</button></p>
   <div class="detail-head"><div><h2 style="margin:0;font-size:26px">${esc(r.name)} <span class="tag ${r.tier === 'watchlist' ? 'watch' : r.tier === 'off-list' ? 'off' : 'early'}">${r.tier.toUpperCase()}</span></h2>
   <p class="summary">#${r.rank} of ${R.meta.rows} by implied value · rank range ${r.rank_range[0]}–${r.rank_range[1]} in 120 bootstrap refits · ${esc(r.category || '—')} · ${r.chains.map(esc).join(', ')} · records no token · age ${ageTxt(r.age_days)}</p></div>

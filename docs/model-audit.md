@@ -404,6 +404,34 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 31 — external micro UI/UX recommendations (3 items)
+
+The external analyst's micro-refinement memo (written against 9f66ceb)
+proposed three items; dispositions against the current build:
+
+- **Item 1 (§2.6 tail marker + footnote) — ALREADY SHIPPED in round 30**
+  (marker adopted; caption sentence used instead of their footnote —
+  see round 30). No further change.
+- **Item 2 (farm-plan row height) — FIXED, better than proposed.** They
+  suggested shortening the step 6/7 HANDS-ON text to "incl. in step 5"
+  (which measurement showed would still wrap). Instead the time cell
+  carries `white-space:nowrap` (`.ptime`): the column widens slightly,
+  the text stays byte-identical to `board.json` ("included in step 5",
+  one line), and steps 6/7 lose their extra row height. Verified in the
+  regenerated shot 2; all 8 steps in frame.
+- **Item 3 (viewport clipping) — APPLIED via measured zooms.** A DOM
+  row counter was built for this (first version had an off-by-one: it
+  counted the thead row — the counts in rounds 26/30 were taken from
+  the rendered shots and stand). Measured: board @0.77 → **17 full
+  rows** (next row a 12% sliver); filtered @0.74 → **18 full rows**
+  (next row ~1%, an essentially clean boundary). Shot zooms are now
+  0.77 / 0.70 / 0.74. A perfectly uncut bottom edge is unattainable
+  for any long table; what changed is that the cut now lands at or
+  past a row boundary instead of mid-row.
+- Full verification per the memo's own checklist: tests 9/9, gate 7/7,
+  sandbox exit 0, func/filter/matrix ALL PASS, official check 14/0.
+  Source 59,267 bytes.
+
 ## Round 30 — §2 weakness pass + external response disposition
 
 Owner focus: (1) must-fix stays empty, (2) work the documented weakness

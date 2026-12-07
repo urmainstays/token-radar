@@ -46,6 +46,7 @@ table{border-collapse:collapse;width:100%}
 th{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);text-align:left;padding:5px 7px;border-bottom:2px solid var(--line)}
 table.board th{background:#edf2ee}
 td{padding:4px 7px;border-bottom:1px solid var(--line2);font-size:12.5px;vertical-align:top}
+.ptime{white-space:nowrap}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .kept{color:var(--teal);font-weight:700}
 .rej{color:var(--red)}

@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1320, height: 1400 }, deviceScaleFactor: 1 });
 await page.goto(page_url);
 await page.waitForSelector('tr.rowline');
-await page.evaluate(() => { document.body.style.zoom = '0.80'; });
+await page.evaluate(() => { document.body.style.zoom = '0.77'; });
 await page.waitForTimeout(120);
 await page.screenshot({ path: join(root, 'screenshots', '1-board.jpg'), type: 'jpeg', quality: 88 });
 console.log('shot 1: board');
@@ -36,7 +36,7 @@ await page.evaluate(() => {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 });
 await page.waitForTimeout(200);
-await page.evaluate(() => { document.body.style.zoom = '0.75'; });
+await page.evaluate(() => { document.body.style.zoom = '0.74'; });
 await page.evaluate(() => { document.querySelector('.tabs').scrollIntoView(); });
 await page.waitForTimeout(100);
 await page.screenshot({ path: join(root, 'screenshots', '3-filtered.jpg'), type: 'jpeg', quality: 88 });
