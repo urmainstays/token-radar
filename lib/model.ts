@@ -403,6 +403,7 @@ export interface RadarData {
   ledger: { slug: string; name: string; tvl_usd: number; disposition: string }[];
   live: { slug: string; name: string; category: string | null; tvl_usd: number; mcap_usd: number; cap_tvl: number; loo_model_usd: number; miss: string }[];
   scenario: { gas_note: string };
+  farm_panel: { median_pass: number; med_net: number; med_per_hour: number; med_half: number; share_counts: { share: number; n: number }[] };
 }
 
 export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarData } {
@@ -677,6 +678,18 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   }).sort((x, y) => y.mcap_usd - x.mcap_usd);
   const farmNow = rows.filter((r) => r.farm.verdict === 'FARM NOW').length;
   const farmMedianPass = rows.filter((r) => r.farm.netTbill > 0 && r.farm.perHour >= HOURLY_HURDLE).length;
+  // Aggregate farm evidence for the Model tab (round 12): the funnel, the
+  // surviving plans' median economics, and how the FARM NOW count moves
+  // with the least-known input (the drop share) — all computed here so the
+  // printed panel cannot drift from the board it describes.
+  const fnRows = rows.filter((r) => r.farm.verdict === 'FARM NOW');
+  const farmPanel = {
+    median_pass: farmMedianPass,
+    med_net: Math.round(median(fnRows.map((r) => r.farm.netTbill))),
+    med_per_hour: Math.round(median(fnRows.map((r) => r.farm.perHour)) * 100) / 100,
+    med_half: Math.round(median(fnRows.map((r) => r.farm.netHalf))),
+    share_counts: [DROP_SHARE / 2, DROP_SHARE, DROP_SHARE * 2].map((s) => ({ share: Math.round(s * 10000) / 100, n: rows.filter((r) => farmMath(r.value_if_usd, r.odds, r.tvl_usd, r.gas_usd, PLAN_CAP, s, HORIZON_WK).verdict === 'FARM NOW').length })),
+  };
   const marginal = rows.filter((r) => r.farm.verdict === 'MARGINAL').length;
   const skip = rows.length - farmNow - marginal;
   const totalImplied = rows.reduce((s, r) => s + r.implied_value_usd, 0);
@@ -718,6 +731,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       resid_sd: Math.round(Math.sqrt(looResid.reduce((s, e) => s + e * e, 0) / looResid.length) * 1000) / 1000,
     },
     rows, ledger, live,
+    farm_panel: farmPanel,
     scenario: { gas_note: 'Gas at typical per-transaction fees on each protocol\u2019s cheapest chain (Solana $0.25, L2s $0.40-$0.60, Ethereum $3); hands-on: 45 min setup + exit, then 10 min/week.' },
   };
   return { board: rows, radar };

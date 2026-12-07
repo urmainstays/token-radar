@@ -383,3 +383,23 @@ and 8-step skeleton) with two gaps on our side, both closed:
   categories that carry a specific risk shape; the generic sentence
   remains the fallback. Wording is our own; the map is keyed to the
   snapshot's category field only.
+
+## Round 12 — farm evidence completed (criterion 3, third pass)
+
+Two remaining asymmetries against the reference's farm presentation,
+found by re-reading their filtered-board screenshot, are closed:
+
+- **Closest-marginals roster.** Their FARM NOW view prints the five
+  nearest marginal plans with the hurdle each one misses. Ours now
+  prints the same kind of roster under the board whenever the verdict
+  filter is FARM NOW — computed live from the scenario in force, each
+  row naming the missed hurdle (T-bill carry, $5/hour, or the
+  half-share stress) and the size of the miss.
+- **Aggregate farm panel.** The Model tab now carries a farm
+  economics panel computed by the build: the single plan's
+  assumptions, the selectivity funnel (61 median-pass → 18 survive),
+  the surviving plans' median economics (net $166 after carry,
+  $60.35/hour, median stress margin $33), and the FARM NOW count's
+  sensitivity to the drop share — 5 plans at 3.75%, 18 at 7.5%,
+  71 at 15% — so the fragility of the count to its least-known input
+  is printed, not left for a reader to discover.
