@@ -404,6 +404,22 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 16 — the size-curve panel earns its space (owner's catch)
+
+The detail view's "On the size curve" panel held only the chart and
+left the rest of its column empty, because the farm panel beside it
+is taller. It now carries a two-paragraph reading of the chart,
+computed per protocol from that row's own figures: what the dots,
+line and red ring mean, the multiple the curve pays at this
+protocol's TVL, and why the scatter around the line — the ×3.66
+leave-one-out miss — is what the printed P25–P75 band is made of.
+The same pass fixed a latent layout bug the fuller panel exposed in
+the neighbouring column: the build-up waterfall's tallest column
+(label + 100px bar + label) overflowed its 110px container upward
+into the table above it, striking through the "= Implied value"
+row; the bar scale is now 78px and the label sits cleanly above the
+bar. No figures changed.
+
 ## Round 15 — screenshot readability (criterion 5, owner's catch)
 
 The owner flagged that the screenshots read small, with pale space

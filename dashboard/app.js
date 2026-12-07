@@ -214,7 +214,7 @@ function detailHtml(r) {
     <tr><td><b>= Implied value</b></td><td class="num">—</td><td class="num"><b>${moneyFull(r.implied_value_usd)}</b></td><td>rank #${r.rank} · bootstrap range ${r.rank_range[0]}–${r.rank_range[1]} across 120 refits</td></tr></table>`;
   const wmax = Math.log10(Math.max(r.tvl_usd, vCat));
   const wmin = Math.log10(Math.min(r.tvl_usd, vCat)) - 0.4;
-  const wbar = (v, col) => Math.max(6, ((Math.log10(Math.max(v, 1)) - wmin) / (wmax - wmin)) * 100);
+  const wbar = (v, col) => Math.max(6, ((Math.log10(Math.max(v, 1)) - wmin) / (wmax - wmin)) * 78);
   const water = `<div class="water">
     ${[['TVL', r.tvl_usd, '#7d8a94'], ['After size curve', vSize, '#0c3b3c'], ['After category', vCat, '#e4572e'], ['After odds', r.implied_value_usd, '#0e7a6d']].map(([lab, v, col]) => `<div class="col"><div class="wv">${money(v)}</div><div class="blk" style="height:${wbar(v)}px;background:${col}"></div><div class="wl">${lab}</div></div>`).join('')}
   </div>
@@ -258,7 +258,9 @@ function detailHtml(r) {
    <p style="font-size:12px;color:var(--muted)">Nearest priced peers, chosen by size first and then spread across categories so one hot sector cannot set the price alone. “Held-out model” is the leave-one-out prediction for that peer — the model never saw its cap when pricing it.</p></div>
   </div>
   <div class="grid2">
-   <div class="panel"><h3>On the size curve</h3><div class="cap">Fitted multiple against the priced peers</div>${chart}</div>
+   <div class="panel"><h3>On the size curve</h3><div class="cap">Fitted multiple against the priced peers</div>${chart}
+   <p style="font-size:12.5px"><b>How to read it:</b> each dot is one of the ${pts.length} priced peers, placed by its TVL (across) and its market cap (up), both on log scales. The line is the fitted size curve — the multiple the market pays shrinks as TVL grows (slope ${R.fit.slope}), from ×${R.fit.mult_at_100m} at $100M. The red ring is this protocol: at its TVL of ${money(r.tvl_usd)} the curve pays ×${sizeMult.toFixed(2)}, which is where the "if it launches" figure comes from — before the category nudge (×${r.cat_mult.toFixed(2)}) and the token odds are applied in the build-up above.</p>
+   <p style="font-size:12.5px;color:var(--muted)">The scatter around the line is the honest part: priced peers land above and below it by a median miss of ×${R.kpis.loo_miss} (leave-one-out), and that spread — not a point — is what this protocol's P25–P75 band (${money(r.band25[0])}–${money(r.band25[1])} implied) is made of. Sitting on the line is not a verdict either way: the curve prices size and category only, and everything the snapshot does not record stays unpriced.</p></div>
    <div class="panel"><h3>Farm verdict · <span class="${vClass(f.verdict)}">${vLabel(f.verdict)}</span></h3>
    <p style="font-size:13px">The modelled drop of ${money(f.drop)} ${f.netFees > 0 ? 'covers the fees' : 'does not cover the fees'} (${money(f.fees)})${f.net >= 0 ? ' and the T-bill carry' : ' but not the T-bill carry'} (${money(f.tbill)}) on a ${moneyFull(state.cap)} plan deposit. Stress test: at half the drop share the net is ${money(f.netHalf)} — ${f.netHalf > 0 ? 'this plan still clears its carry, which is what FARM NOW requires' : 'this plan does not survive a 2× miss on the drop share, so it is not called FARM NOW'}.</p>
    <table><tr><th>At risk</th><th class="num">Fees</th><th class="num">Modelled drop</th><th class="num">Net of fees</th><th class="num">Net after T-bill</th><th class="num">Hands-on</th><th class="num">Net/hour</th></tr>
