@@ -403,3 +403,24 @@ found by re-reading their filtered-board screenshot, are closed:
   sensitivity to the drop share — 5 plans at 3.75%, 18 at 7.5%,
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
+
+## Round 13 — dashboard function proven by exercise (criterion 4)
+
+Criterion 4's claim rested on the presence of controls. It now rests
+on an exercised test: tools/func-test.mjs drives the built dashboard
+in Chromium and asserts, end to end — verdict filters return the
+model's own counts (18 / 189 / 6), search narrows to the matching
+protocol, category / tier / chain filters match the data, both tested
+sorts are monotonic, the drop-share and horizon sliders and the
+plan-cap select re-price the board (the farm-now chip recounts to 71
+at a 15% share and Reset restores 18), two pins open the compare
+table, the CSV export downloads 213 rows plus header and the JSON
+export parses to 213 entries, a row click opens a detail with its
+8-step plan and break-evens and Back returns, the ledger tab renders
+all 758 protocols, the live and model tabs render their panels, and
+the whole session produces zero JavaScript errors. 27 checks, all
+passing. No dashboard code changed in this round; the first run's
+three failures were wrong expectations in the test itself (the
+model's counts are 189/6, verified against the data, and TVL sort is
+correctly headed by the largest curator), each re-verified against
+the underlying data before the expectation was corrected.
