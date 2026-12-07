@@ -302,7 +302,7 @@ export interface RadarData {
   checks: { label: string; ok: boolean }[];
   value_terms: TermRow[]; odds_terms: { term: string; brier: number; auc: number; kept: boolean }[];
   honesty: { band: string; stated: number; loo: number; walk: number }[];
-  fit: { mult_at_100m: number; slope: number; intercept: number; cat: [string, number][]; odds_base: number; odds_n: number; comps: number; resid_sd: number };
+  fit: { mult_at_100m: number; slope: number; intercept: number; cat: [string, number][]; odds_base: number; odds_n: number; comps: number; resid_sd: number; odds_5fold: { brier: number; auc: number }; odds_wf: { brier: number; auc: number } };
   rows: RowOut[];
   ledger: { slug: string; name: string; tvl_usd: number; disposition: string }[];
   live: { slug: string; name: string; category: string | null; tvl_usd: number; mcap_usd: number; cap_tvl: number; loo_model_usd: number; miss: string }[];
@@ -339,6 +339,26 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     return (p: SnapshotProtocol) => valueLog(f, p.tvl_usd, p.category) + g.a + g.b * clamp(p.change_7d ?? 0, -60, 120) - g.a;
   };
   const evSize = evalFit(comps, mkSize); const evCat = evalFit(comps, mkCat); const evGrowth = evalFit(comps, mkGrowth);
+  // Joint 3-parameter fits (size + one extra covariate, category shrunk on
+  // residuals) for the two tempting terms the lab measured: no-token age and
+  // chain count. Both improve the median miss; both are refused because a
+  // printed held-out metric worsens — the rule is every printed split.
+  const fitGen = (train: SnapshotProtocol[], extra: (p: SnapshotProtocol) => number) => {
+    const X = train.map((p) => [1, Math.log10(p.tvl_usd), extra(p)]);
+    const ys = train.map((p) => Math.log10(p.mcap_usd! / p.tvl_usd));
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; const v = [0, 0, 0];
+    X.forEach((r, i) => { for (let a = 0; a < 3; a++) { v[a]! += r[a]! * ys[i]!; for (let b = 0; b < 3; b++) A[a]![b]! += r[a]! * r[b]!; } });
+    for (let c = 0; c < 3; c++) { let piv = c; for (let r = c + 1; r < 3; r++) if (Math.abs(A[r]![c]!) > Math.abs(A[piv]![c]!)) piv = r; [A[c], A[piv]] = [A[piv]!, A[c]!]; [v[c], v[piv]] = [v[piv]!, v[c]!]; for (let r = c + 1; r < 3; r++) { const f = A[r]![c]! / A[c]![c]!; for (let cc = 0; cc < 3; cc++) A[r]![cc]! -= f * A[c]![cc]!; v[r]! -= f * v[c]!; } }
+    const beta = [0, 0, 0];
+    for (let i = 2; i >= 0; i--) beta[i] = (v[i]! - (i < 2 ? A[i]![i + 1]! * beta[i + 1]! : 0) - (i < 1 ? A[i]![2]! * beta[2]! : 0)) / A[i]![i]!;
+    const base = (p: SnapshotProtocol) => beta[0]! + beta[1]! * Math.log10(p.tvl_usd) + beta[2]! * extra(p);
+    const agg = new Map<string, number[]>();
+    for (const p of train) { const r = Math.log10(p.mcap_usd! / p.tvl_usd) - base(p); const a = agg.get(p.category ?? '') ?? []; a.push(r); agg.set(p.category ?? '', a); }
+    const ce = new Map([...agg].map(([c, rs]) => [c, rs.reduce((s, x) => s + x, 0) / (rs.length + CAT_LAMBDA)] as [string, number]));
+    return (p: SnapshotProtocol) => base(p) + (ce.get(p.category ?? '') ?? 0);
+  };
+  const evAge = evalFit(comps, (train) => fitGen(train, (p) => (ageDays(p, asOf) ?? 365) / 365.25));
+  const evChains = evalFit(comps, (train) => fitGen(train, (p) => p.chains.length));
   const mkFlat = (train: SnapshotProtocol[]) => { const m = median(train.map((c) => c.mcap_usd! / c.tvl_usd)); return (p: SnapshotProtocol) => Math.log10(m); };
   const evFlat = evalFit(comps, mkFlat);
   const value_terms: TermRow[] = [
@@ -346,6 +366,8 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     { term: 'Size curve (log TVL)', ...evSize, kept: true, note: 'kept' },
     { term: 'Category (shrunk, lambda=20)', ...evCat, kept: true, note: 'kept — near-neutral held-out, printed honestly' },
     { term: '7-day growth', ...evGrowth, kept: false, note: 'not kept — held-out RMSE does not improve' },
+    { term: 'No-token age', ...evAge, kept: false, note: 'not kept — median miss improves but walk-forward worsens' },
+    { term: 'Chain count', ...evChains, kept: false, note: 'not kept — median miss improves but held-out RMSE does not' },
   ];
   // odds fit + 2-fold metrics (both the plain and the kept feature set)
   // Peer universe (round 4): every protocol that could rank or already
@@ -380,6 +402,31 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   const evHinge = evalOdds(oddsFeaturesHinge);
   const evOddsCat = evalOdds(oddsFeaturesHinge, true);
   const evKept = evalOdds(oddsFeatures, true);
+  // Extra validation for the shipped odds fit: 5-fold by slug and a
+  // walk-forward split (fit on the earlier-listed half, scored on the
+  // later half) — printed on the odds card next to the 2-fold table.
+  const evalOddsSplit = (mode: '5fold' | 'walk'): { brier: number; auc: number } => {
+    const rows = peersU.map((p) => ({ x: oddsFeatures(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
+    const pred = new Map<string, number>();
+    const runSplit = (train: typeof rows, test: typeof rows) => {
+      const f = fitLogit(train); f.cat = catOffsets(train);
+      for (const r of test) { let s = f.b + (f.cat.get(r.p.category ?? '') ?? 0); for (let j = 0; j < r.x.length; j++) s += f.w[j]! * ((r.x[j]! - f.mu[j]!) / f.sd[j]!); pred.set(r.p.slug, 1 / (1 + Math.exp(-clamp(s, -30, 30)))); }
+    };
+    if (mode === '5fold') {
+      const sorted = [...rows].sort((x, y) => (x.p.slug < y.p.slug ? -1 : 1));
+      for (let k = 0; k < 5; k++) runSplit(sorted.filter((_, i) => i % 5 !== k), sorted.filter((_, i) => i % 5 === k));
+    } else {
+      const sorted = [...rows].sort((x, y) => (x.p.listed_at! < y.p.listed_at! ? -1 : 1));
+      const m = sorted.length >> 1;
+      runSplit(sorted.slice(0, m), sorted.slice(m));
+      const ys2 = sorted.slice(m).map((r) => r.y); const ps2 = sorted.slice(m).map((r) => pred.get(r.p.slug)!);
+      return { brier: ps2.reduce((s, pr, i) => s + (pr - ys2[i]!) ** 2, 0) / ps2.length, auc: auc(ps2, ys2) };
+    }
+    const ys = rows.map((r) => r.y); const ps = rows.map((r) => pred.get(r.p.slug)!);
+    return { brier: ps.reduce((s, pr, i) => s + (pr - ys[i]!) ** 2, 0) / ps.length, auc: auc(ps, ys) };
+  };
+  const evOdds5 = evalOddsSplit('5fold');
+  const evOddsWf = evalOddsSplit('walk');
   const ysAll = oRows.map((r) => r.y);
   const brier = evKept.brier;
   const brierBase = ysAll.reduce((s, y) => s + (oddsFit.base - y) ** 2, 0) / ysAll.length;
@@ -529,6 +576,8 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       intercept: Math.round(fit.a * 1000) / 1000,
       cat: [...fit.cat.entries()].map(([k, v]) => [k, Math.round(10 ** v * 100) / 100] as [string, number]).sort((x, y) => y[1] - x[1]),
       odds_base: Math.round(oddsFit.base * 1000) / 1000, odds_n: oddsFit.n, comps: comps.length,
+      odds_5fold: { brier: Math.round(evOdds5.brier * 1000) / 1000, auc: Math.round(evOdds5.auc * 1000) / 1000 },
+      odds_wf: { brier: Math.round(evOddsWf.brier * 1000) / 1000, auc: Math.round(evOddsWf.auc * 1000) / 1000 },
       resid_sd: Math.round(Math.sqrt(looResid.reduce((s, e) => s + e * e, 0) / looResid.length) * 1000) / 1000,
     },
     rows, ledger, live,

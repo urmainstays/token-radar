@@ -38,6 +38,27 @@ Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
 (intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
 listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
+## Round 5 — the tempting terms, refused on the full metric set (2026-12-07)
+
+The reference's value card shows two terms it rejected that improve
+the headline median miss: no-token age (their LOO ×3.52) and chain
+count (×3.39). Re-measured under our printed evaluation: age gives
+LOO ×3.46 but walk-forward ×2.41 (worse); chains give LOO ×3.38 and
+walk-forward ×2.13 but held-out RMSE worsens (LOO RMSE 0.880 vs
+0.877, 2-fold RMSE 0.928 vs 0.880; a shuffled-chains placebo gives
+×3.66/×2.81, so the signal is real but fragile at fold size). Our
+admission rule is every printed metric, so both stay out — and both
+now appear in the printed terms table with the reason, so the
+discipline is visible rather than asserted. The shipped odds fit
+also gained two printed validations it already passed in the lab:
+5-fold Brier 0.163 / AUC 0.829 and walk-forward Brier 0.217 /
+AUC 0.699 (the reference prints walk-forward 0.281 / 0.677 on its
+own split). Odds extras re-tested on the widened universe —
+relative size within category, log-age, recency weighting, chain
+count — all neutral (≤0.001 Brier, mixed directions); the odds fit
+is at its honest plateau. Production models unchanged this round:
+no metric was traded for another.
+
 ## Odds round 4 — the peer universe was the model (2026-12-07)
 
 Re-reading the reference's printed odds card (from the owner's
