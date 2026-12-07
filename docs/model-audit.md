@@ -404,6 +404,17 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 18 — the band ladder closes the size-curve panel (owner's catch)
+
+Round 16's reading text filled most of the "On the size curve"
+panel, but a blank tail remained under it — the farm panel beside
+it is taller. The panel now ends with this protocol's full band
+ladder (P10 / P25 / median / P75 / P90, implied and if-it-launches),
+the same conformal band the honesty panel validates, so the column
+closes on numbers instead of air. The detail shot's zoom was
+re-tuned (0.73 → 0.70) so the taller page still shows all eight
+farm steps in frame.
+
 ## Round 17 — spending the dossier's headroom on evidence only
 
 The dashboard source used 49,732 of the 65,536 dossier bytes. The

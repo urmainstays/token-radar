@@ -19,7 +19,7 @@ console.log('shot 1: board');
 await page.evaluate(() => { document.body.style.zoom = '1'; });
 await page.click('tr.rowline');
 await page.waitForSelector('.detail-head');
-await page.evaluate(() => { document.body.style.zoom = '0.73'; });
+await page.evaluate(() => { document.body.style.zoom = '0.70'; });
 await page.waitForTimeout(120);
 await page.screenshot({ path: join(root, 'screenshots', '2-detail.jpg'), type: 'jpeg', quality: 88 });
 console.log('shot 2: detail');
