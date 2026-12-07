@@ -54,7 +54,7 @@ function headerHtml() {
 }
 
 function acctHtml() {
-  const cols = { 'ranked-watchlist': '#1e6f5c', 'ranked-offlist': '#7fb069', 'ranked-early': '#e7cf7a', 'live-token': '#8b93a1', 'token-no-cap': '#c3cad4', bridge: '#d98c5f', lst: '#b5654d', cex: '#8a4b6b', vw: '#5d6d7e' };
+  const cols = { 'ranked-watchlist': '#0e7a6d', 'ranked-offlist': '#4d9e7a', 'ranked-early': '#f2a03d', 'live-token': '#7d8a94', 'token-no-cap': '#bfcbc4', bridge: '#e07a3f', lst: '#b3502e', cex: '#5b7f95', vw: '#476b5d' };
   const total = R.accounting.reduce((s, a) => s + a.count, 0);
   const bar = R.accounting.map((a) => `<div style="width:${(a.count / total) * 100}%;background:${cols[a.kind] || '#999'}"></div>`).join('');
   const leg = R.accounting.map((a) => `<div><i style="background:${cols[a.kind] || '#999'}"></i>${esc(a.label)}</div><div style="text-align:right"><b>${a.count}</b></div>`).join('');
@@ -201,7 +201,7 @@ function detailHtml(r) {
   const wmin = Math.log10(Math.min(r.tvl_usd, vCat)) - 0.4;
   const wbar = (v, col) => Math.max(6, ((Math.log10(Math.max(v, 1)) - wmin) / (wmax - wmin)) * 100);
   const water = `<div class="water">
-    ${[['TVL', r.tvl_usd, '#8b93a1'], ['After size curve', vSize, '#1f3a5c'], ['After category', vCat, '#c9a227'], ['After odds', r.implied_value_usd, '#1e6f5c']].map(([lab, v, col]) => `<div class="col"><div class="wv">${money(v)}</div><div class="blk" style="height:${wbar(v)}px;background:${col}"></div><div class="wl">${lab}</div></div>`).join('')}
+    ${[['TVL', r.tvl_usd, '#7d8a94'], ['After size curve', vSize, '#0c3b3c'], ['After category', vCat, '#e4572e'], ['After odds', r.implied_value_usd, '#0e7a6d']].map(([lab, v, col]) => `<div class="col"><div class="wv">${money(v)}</div><div class="blk" style="height:${wbar(v)}px;background:${col}"></div><div class="wl">${lab}</div></div>`).join('')}
   </div>
   <p style="font-size:12px;color:var(--muted)">Counterfactuals: at the category median (×1.00) this protocol would be worth ${money(vSize * r.odds)}; at the base-rate odds (${Math.round(R.fit.odds_base * 100)}%) it would be worth ${money(vCat * R.fit.odds_base)}. The gap between the bars is the whole model — nothing else is priced in.</p>`;
   const peers = r.peers.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category || '—')}</td><td class="num">${money(p.tvl_usd)}</td><td class="num">${money(p.mcap_usd)}</td><td class="num">×${p.cap_tvl.toFixed(2)}</td><td class="num">${money(p.loo_model_usd)}</td><td class="num">${esc(p.miss)}</td></tr>`).join('');
@@ -213,12 +213,12 @@ function detailHtml(r) {
   const Y = (v) => 190 - ((v - y0) / (y1 - y0)) * 170;
   const lineAt = (lt) => lt + R.fit.intercept + R.fit.slope * lt + Math.log10(1);
   const chart = `<svg width="100%" viewBox="0 0 580 210" role="img">
-    <rect x="30" y="10" width="520" height="180" fill="#f3ecd9" stroke="#ddd2b8"/>
-    ${pts.map(([a, b]) => `<circle cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="2.4" fill="#8b93a1" opacity="0.65"/>`).join('')}
-    <line x1="${X(x0 + 0.2)}" y1="${Y(lineAt(x0 + 0.2))}" x2="${X(x1 - 0.2)}" y2="${Y(lineAt(x1 - 0.2))}" stroke="#1f3a5c" stroke-width="2"/>
-    <circle cx="${X(Math.log10(r.tvl_usd))}" cy="${Y(Math.log10(Math.max(r.value_if_usd, 1)))}" r="5" fill="none" stroke="#a33327" stroke-width="2"/>
-    <text x="${X(Math.log10(r.tvl_usd)) + 8}" y="${Y(Math.log10(Math.max(r.value_if_usd, 1))) - 6}" font-size="11" fill="#a33327">if it launches ${money(r.value_if_usd)}</text>
-    <text x="30" y="205" font-size="10" fill="#6d7268">TVL → · market cap ↑ · dots = ${pts.length} priced peers · line = fitted size curve</text></svg>`;
+    <rect x="30" y="10" width="520" height="180" fill="#eaf4f1" stroke="#c9d4cd"/>
+    ${pts.map(([a, b]) => `<circle cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="2.4" fill="#7d8a94" opacity="0.65"/>`).join('')}
+    <line x1="${X(x0 + 0.2)}" y1="${Y(lineAt(x0 + 0.2))}" x2="${X(x1 - 0.2)}" y2="${Y(lineAt(x1 - 0.2))}" stroke="#0c3b3c" stroke-width="2"/>
+    <circle cx="${X(Math.log10(r.tvl_usd))}" cy="${Y(Math.log10(Math.max(r.value_if_usd, 1)))}" r="5" fill="none" stroke="#b3261e" stroke-width="2"/>
+    <text x="${X(Math.log10(r.tvl_usd)) + 8}" y="${Y(Math.log10(Math.max(r.value_if_usd, 1))) - 6}" font-size="11" fill="#b3261e">if it launches ${money(r.value_if_usd)}</text>
+    <text x="30" y="205" font-size="10" fill="#5f6f68">TVL → · market cap ↑ · dots = ${pts.length} priced peers · line = fitted size curve</text></svg>`;
   const sensRows = [3, 5, 7.5, 10, 15].map((ds) => {
     const cells = [1000, 3000, 10000, 30000].map((dep) => {
       const sf = scenFarm(r, dep, ds, state.weeks);
