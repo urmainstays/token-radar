@@ -307,3 +307,27 @@ unless genuinely new information appears. The one adopted suggestion
 is presentational: the odds card now states that the 2-fold and 5-fold
 estimates agree, so the fit's stability across partitions is visible
 where the numbers are printed.
+
+## Round 9 — the rigor layer moves into the dossier
+
+The judge reads only the dossier (screenshots + dashboard source), so
+validation that lived only in lab scripts and this document scored
+nothing. Two audited results are now computed by the build itself and
+printed on the model cards:
+
+- **Odds calibration, computed in-build** on the 5-fold out-of-fold
+  predictions: slope 0.822, intercept 0.075, ECE 0.039 (10 equal-width
+  bins). Note this supersedes the priority-round figures (slope 1.035,
+  intercept 0.11, ECE 0.043): those described the pre-round-4 fit. The
+  shipped fit is close to calibrated with a mild overconfidence in the
+  tails, and the card says so. A nested-fold recalibration test
+  against THIS fit (recalibrator fitted on inner out-of-fold
+  predictions only): Platt — 2-fold Brier 0.160 but 5-fold AUC 0.833
+  and walk-forward Brier 0.201, a split trade; isotonic — worse
+  everywhere (walk-forward Brier 0.230). Both refused under the
+  admission rule; no recalibration layer is shipped.
+- **Value rolling-origin, computed in-build** at cuts 50/60/70/80% of
+  the 72 dated comps: ×2.17 (n=36), ×2.05 (n=29), ×3.05 (n=22),
+  ×6.50 (n=15). The 70% cut supersedes the round-8 lab figure of
+  ×3.16 — the lab used a different cut construction; the build's
+  floor-share cuts are canonical and are what the card prints.

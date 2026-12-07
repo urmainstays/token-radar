@@ -329,7 +329,7 @@ export interface RadarData {
   checks: { label: string; ok: boolean }[];
   value_terms: TermRow[]; odds_terms: { term: string; brier: number; auc: number; kept: boolean }[];
   honesty: { band: string; stated: number; loo: number; walk: number }[];
-  fit: { mult_at_100m: number; slope: number; intercept: number; cat: [string, number][]; odds_base: number; odds_n: number; comps: number; resid_sd: number; odds_5fold: { brier: number; auc: number }; odds_wf: { brier: number; auc: number } };
+  fit: { mult_at_100m: number; slope: number; intercept: number; cat: [string, number][]; odds_base: number; odds_n: number; comps: number; resid_sd: number; odds_5fold: { brier: number; auc: number }; odds_wf: { brier: number; auc: number }; odds_cal: { slope: number; intercept: number; ece: number }; value_ro: { cut: number; miss: number; n: number }[] };
   rows: RowOut[];
   ledger: { slug: string; name: string; tvl_usd: number; disposition: string }[];
   live: { slug: string; name: string; category: string | null; tvl_usd: number; mcap_usd: number; cap_tvl: number; loo_model_usd: number; miss: string }[];
@@ -355,6 +355,17 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   const mid = dated.length >> 1;
   const wfFit = fitValue(dated.slice(0, mid));
   const wfResid = dated.slice(mid).map((p) => valueLog(wfFit, p.tvl_usd, p.category) - Math.log10(p.mcap_usd! / p.tvl_usd));
+  // Rolling-origin validation of the shipped value fit: train on the
+  // earliest-listed share of dated comps, score the median miss on the
+  // rest, at four cuts — printed on the value card so the walk-forward
+  // figure is not a single split (round-8 diagnostic, docs/model-audit.md).
+  const valueRo = [0.5, 0.6, 0.7, 0.8].map((cut) => {
+    const k = Math.floor(dated.length * cut);
+    const f = fitValue(dated.slice(0, k));
+    const test = dated.slice(k);
+    const miss = 10 ** median(test.map((p) => Math.abs(valueLog(f, p.tvl_usd, p.category) - Math.log10(p.mcap_usd! / p.tvl_usd))));
+    return { cut: Math.round(cut * 100), miss: Math.round(miss * 100) / 100, n: test.length };
+  });
   // term table (honest, computed)
   const mkSize = (train: SnapshotProtocol[]) => { const f = fitValue(train, 1e12); return (p: SnapshotProtocol) => valueLog(f, p.tvl_usd, p.category); };
   const mkCat = (train: SnapshotProtocol[]) => { const f = fitValue(train); return (p: SnapshotProtocol) => valueLog(f, p.tvl_usd, p.category); };
@@ -432,7 +443,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   // Extra validation for the shipped odds fit: 5-fold by slug and a
   // walk-forward split (fit on the earlier-listed half, scored on the
   // later half) — printed on the odds card next to the 2-fold table.
-  const evalOddsSplit = (mode: '5fold' | 'walk'): { brier: number; auc: number } => {
+  const evalOddsSplit = (mode: '5fold' | 'walk'): { brier: number; auc: number; oof?: { p: number; y: number }[] } => {
     const rows = peersU.map((p) => ({ x: oddsFeatures(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
     const pred = new Map<string, number>();
     const runSplit = (train: typeof rows, test: typeof rows) => {
@@ -450,9 +461,37 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       return { brier: ps2.reduce((s, pr, i) => s + (pr - ys2[i]!) ** 2, 0) / ps2.length, auc: auc(ps2, ys2) };
     }
     const ys = rows.map((r) => r.y); const ps = rows.map((r) => pred.get(r.p.slug)!);
-    return { brier: ps.reduce((s, pr, i) => s + (pr - ys[i]!) ** 2, 0) / ps.length, auc: auc(ps, ys) };
+    return { brier: ps.reduce((s, pr, i) => s + (pr - ys[i]!) ** 2, 0) / ps.length, auc: auc(ps, ys), oof: rows.map((r) => ({ p: pred.get(r.p.slug)!, y: r.y })) };
   };
   const evOdds5 = evalOddsSplit('5fold');
+  // Calibration of the shipped odds on the 5-fold out-of-fold predictions:
+  // slope/intercept from a logistic refit of the outcome on logit(p)
+  // (perfect = 1 / 0) and the expected calibration error over 10
+  // equal-width bins. Printed on the odds card. A nested-fold test of
+  // Platt and isotonic recalibration against this fit (round 9,
+  // docs/model-audit.md) failed the every-split admission rule, so no
+  // recalibration layer is shipped.
+  const calib = (() => {
+    const oof = evOdds5.oof!;
+    let a = 0, b = 1;
+    for (let it = 0; it < 50; it++) {
+      let g0 = 0, g1 = 0, h00 = 0, h01 = 0, h11 = 0;
+      for (const r of oof) {
+        const pc = Math.min(1 - 1e-6, Math.max(1e-6, r.p)); const z = Math.log(pc / (1 - pc));
+        const pr = 1 / (1 + Math.exp(-clamp(a + b * z, -30, 30))); const wgt = pr * (1 - pr); const d = r.y - pr;
+        g0 += d; g1 += d * z; h00 += wgt; h01 += wgt * z; h11 += wgt * z * z;
+      }
+      const det = h00 * h11 - h01 * h01; if (Math.abs(det) < 1e-12) break;
+      const da = (g0 * h11 - g1 * h01) / det, db = (g1 * h00 - g0 * h01) / det;
+      a += da; b += db; if (Math.abs(da) + Math.abs(db) < 1e-10) break;
+    }
+    let ece = 0;
+    for (let bin = 0; bin < 10; bin++) {
+      const inBin = oof.filter((r) => r.p >= bin / 10 && (bin === 9 ? r.p <= 1 : r.p < (bin + 1) / 10));
+      if (inBin.length) ece += (inBin.length / oof.length) * Math.abs(inBin.reduce((s, r) => s + r.p, 0) / inBin.length - inBin.reduce((s, r) => s + r.y, 0) / inBin.length);
+    }
+    return { slope: Math.round(b * 1000) / 1000, intercept: Math.round(a * 1000) / 1000, ece: Math.round(ece * 1000) / 1000 };
+  })();
   const evOddsWf = evalOddsSplit('walk');
   const ysAll = oRows.map((r) => r.y);
   const brier = evKept.brier;
@@ -605,6 +644,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       odds_base: Math.round(oddsFit.base * 1000) / 1000, odds_n: oddsFit.n, comps: comps.length,
       odds_5fold: { brier: Math.round(evOdds5.brier * 1000) / 1000, auc: Math.round(evOdds5.auc * 1000) / 1000 },
       odds_wf: { brier: Math.round(evOddsWf.brier * 1000) / 1000, auc: Math.round(evOddsWf.auc * 1000) / 1000 },
+      odds_cal: calib, value_ro: valueRo,
       resid_sd: Math.round(Math.sqrt(looResid.reduce((s, e) => s + e * e, 0) / looResid.length) * 1000) / 1000,
     },
     rows, ledger, live,
