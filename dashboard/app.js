@@ -117,22 +117,23 @@ function filtersHtml() {
   const chains = [...new Set(R.rows.flatMap((r) => r.chains))].sort();
   const counts = { all: R.rows.length, 'FARM NOW': 0, MARGINAL: 0, SKIP: 0 };
   R.rows.forEach((r) => counts[scenFarm(r, state.cap, state.drop, state.weeks).verdict]++);
-  const chip = (v, lab) => `<button class="chip ${state.verdict === v ? 'on' : ''}" data-verdict="${v}">${lab}</button>`;
+  const offB = state.tab !== 'board';
+  const chip = (v, lab) => `<button class="chip ${state.verdict === v ? 'on' : ''}" data-verdict="${v}"${offB ? ' disabled' : ''}>${lab}</button>`;
   return `<div class="tabs">
     ${['board', 'ledger', 'live', 'model'].map((t) => `<button data-tab="${t}" class="${state.tab === t ? 'on' : ''}">${{ board: 'Board', ledger: 'Ledger · all protocols', live: 'Live tokens · priced peers', model: 'Model & validation' }[t]}</button>`).join('')}
   </div>
   <div class="filters"><div class="frow">
-    <div class="fgroup"><label>Scenario · verdict</label><div>${chip('all', 'All ' + counts.all)}${chip('FARM NOW', 'Farm now ' + counts['FARM NOW'])}${chip('MARGINAL', 'Marginal ' + counts.MARGINAL)}${chip('SKIP', 'Skip ' + counts.SKIP)}</div></div>
-    <div class="fgroup"><label>Tier</label><select id="f-tier"><option value="all">All tiers</option><option value="watchlist">Watchlist</option><option value="off-list">Off-list</option><option value="early">Early</option></select></div>
-    <div class="fgroup"><label>Plan cap</label><select id="f-cap"><option>1000</option><option>3000</option><option selected>10000</option><option>30000</option></select></div>
-    <div class="fgroup"><label>Drop share <span id="drop-val">${state.drop}%</span></label><input type="range" id="f-drop" min="1" max="20" step="0.5" value="${state.drop}"></div>
-    <div class="fgroup"><label>Horizon <span id="wk-val">${state.weeks} wk</span></label><input type="range" id="f-weeks" min="4" max="26" step="1" value="${state.weeks}"></div>
-    <div class="fgroup"><label>Search</label><input type="text" id="f-q" placeholder="name, slug, category, chain…" value="${esc(state.q)}"></div>
-    <div class="fgroup"><label>Category</label><select id="f-cat"><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="fgroup"><label>Chain</label><select id="f-chain"><option value="all">All chains</option>${chains.map((c) => `<option ${state.chain === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="fgroup"><label>Sort</label><select id="f-sort"><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="net">Net after T-bill</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select></div>
-    <div class="fgroup"><label>&nbsp;</label><div><button class="btn" id="f-reset">Reset</button> <button class="btn" id="f-csv">CSV</button> <button class="btn" id="f-json">JSON</button></div></div>
-  </div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>Scenario · verdict</label><div>${chip('all', 'All ' + counts.all)}${chip('FARM NOW', 'Farm now ' + counts['FARM NOW'])}${chip('MARGINAL', 'Marginal ' + counts.MARGINAL)}${chip('SKIP', 'Skip ' + counts.SKIP)}</div></div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>Tier</label><select id="f-tier"${offB ? ' disabled' : ''}><option value="all">All tiers</option><option value="watchlist">Watchlist</option><option value="off-list">Off-list</option><option value="early">Early</option></select></div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>Plan cap</label><select id="f-cap"${offB ? ' disabled' : ''}><option>1000</option><option>3000</option><option selected>10000</option><option>30000</option></select></div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>Drop share <span id="drop-val">${state.drop}%</span></label><input type="range" id="f-drop" min="1" max="20" step="0.5" value="${state.drop}"${offB ? ' disabled' : ''}></div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>Horizon <span id="wk-val">${state.weeks} wk</span></label><input type="range" id="f-weeks" min="4" max="26" step="1" value="${state.weeks}"${offB ? ' disabled' : ''}></div>
+    <div class="fgroup${state.tab === 'model' ? ' dis' : ''}"><label>Search</label><input type="text" id="f-q" placeholder="name, slug, category, chain…" value="${esc(state.q)}"${state.tab === 'model' ? ' disabled' : ''}></div>
+    <div class="fgroup${state.tab === 'ledger' || state.tab === 'model' ? ' dis' : ''}"><label>Category</label><select id="f-cat"${state.tab === 'ledger' || state.tab === 'model' ? ' disabled' : ''}><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>Chain</label><select id="f-chain"${offB ? ' disabled' : ''}><option value="all">All chains</option>${chains.map((c) => `<option ${state.chain === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>Sort</label><select id="f-sort"${offB ? ' disabled' : ''}><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="net">Net after T-bill</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select></div>
+    <div class="fgroup${offB ? ' dis' : ''}"><label>&nbsp;</label><div><button class="btn" id="f-reset"${offB ? ' disabled' : ''}>Reset</button> <button class="btn" id="f-csv"${offB ? ' disabled' : ''}>CSV</button> <button class="btn" id="f-json"${offB ? ' disabled' : ''}>JSON</button></div></div>
+  </div>${offB ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">The Scenario Lab prices the Board, so its controls are locked on the other tabs. Search — and Category, where this tab has one — filters the list below in place.</p>' : ''}
   <div id="scen-line" style="margin-top:8px;font-size:12.5px"></div></div>`;
 }
 
@@ -193,13 +194,17 @@ function boardHtml() {
 }
 
 function ledgerHtml() {
-  const body = R.ledger.map((l) => `<tr><td>${esc(l.name)}</td><td class="num">${money(l.tvl_usd)}</td><td>${esc(l.disposition)}</td></tr>`).join('');
-  return `<p class="summary"><b>${R.ledger.length} protocols</b> — every protocol in the snapshot, with the disposition this radar gave it. Ranked rows open on the board; the rest were set aside for the reason shown.</p>
+  const q = state.q.trim().toLowerCase();
+  const list = q ? R.ledger.filter((l) => (l.name + ' ' + l.slug + ' ' + l.disposition).toLowerCase().includes(q)) : R.ledger;
+  const body = list.map((l) => `<tr><td>${esc(l.name)}</td><td class="num">${money(l.tvl_usd)}</td><td>${esc(l.disposition)}</td></tr>`).join('');
+  return `<p class="summary"><b>${list.length}${q ? ' of ' + R.ledger.length : ''} protocols</b> — every protocol in the snapshot, with the disposition this radar gave it. Ranked rows open on the board; the rest were set aside for the reason shown.</p>
   <div class="panel" style="padding:4px 10px"><table><tr><th>Protocol</th><th class="num">TVL</th><th>Disposition</th></tr>${body}</table></div>`;
 }
 function liveHtml() {
-  const body = R.live.map((l) => `<tr><td><b>${esc(l.name)}</b><div class="pmeta">${esc(l.category || '—')}</div></td><td class="num">${money(l.tvl_usd)}</td><td class="num">${money(l.mcap_usd)}</td><td class="num">×${l.cap_tvl.toFixed(2)}</td><td class="num">${money(l.loo_model_usd)}</td><td class="num">${esc(l.miss)}</td></tr>`).join('');
-  return `<p class="summary"><b>${R.live.length} live-token protocols</b> with a usable market cap — the priced peers the value model is fitted on and checked against. “Held-out model” is each peer's leave-one-out prediction: the model never saw its cap when pricing it.</p>
+  const q = state.q.trim().toLowerCase();
+  const list = R.live.filter((l) => (state.cat === 'all' || (l.category || '(none)') === state.cat) && (!q || (l.name + ' ' + l.slug + ' ' + (l.category || '')).toLowerCase().includes(q)));
+  const body = list.map((l) => `<tr><td><b>${esc(l.name)}</b><div class="pmeta">${esc(l.category || '—')}</div></td><td class="num">${money(l.tvl_usd)}</td><td class="num">${money(l.mcap_usd)}</td><td class="num">×${l.cap_tvl.toFixed(2)}</td><td class="num">${money(l.loo_model_usd)}</td><td class="num">${esc(l.miss)}</td></tr>`).join('');
+  return `<p class="summary"><b>${list.length}${q || state.cat !== 'all' ? ' of ' + R.live.length : ''} live-token protocols</b> with a usable market cap — the priced peers the value model is fitted on and checked against. “Held-out model” is each peer's leave-one-out prediction: the model never saw its cap when pricing it.</p>
   <div class="panel" style="padding:4px 10px"><table><tr><th>Protocol</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Cap/TVL</th><th class="num">Held-out model</th><th class="num">Miss</th></tr>${body}</table></div>`;
 }
 function modelHtml() {
@@ -332,14 +337,19 @@ function bind() {
   on('#f-drop', 'change', () => { toBoard(); render(); });
   on('#f-weeks', 'input', (e) => { state.weeks = Number(e.target.value); $('#wk-val').textContent = state.weeks + ' wk'; if (state.tab === 'board') refreshMain(); });
   on('#f-weeks', 'change', () => { toBoard(); render(); });
-  on('#f-q', 'input', (e) => { state.q = e.target.value; if (state.tab !== 'board') { toBoard(); render(); const q = $('#f-q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } else refreshMain(); });
-  on('#f-cat', 'change', (e) => { toBoard(); state.cat = e.target.value; render(); });
+  on('#f-q', 'input', (e) => { state.q = e.target.value; if (state.tab === 'board') refreshMain(); else refreshList(); });
+  on('#f-cat', 'change', (e) => { state.cat = e.target.value; if (state.tab === 'board') render(); else refreshList(); });
   on('#f-chain', 'change', (e) => { toBoard(); state.chain = e.target.value; render(); });
   on('#f-sort', 'change', (e) => { state.sort = e.target.value; if (state.tab !== 'board') { toBoard(); render(); } else refreshMain(); });
   on('#f-reset', 'click', () => { toBoard(); Object.assign(state, { verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank' }); render(); });
   on('#f-csv', 'click', () => download('token-radar-board.csv', rowsCsv(), 'text/csv'));
   on('#f-json', 'click', () => download('token-radar-board.json', JSON.stringify(visibleRows().map((x) => x.r), null, 1), 'application/json'));
   bindRows();
+}
+function refreshList() {
+  const m = $('#main'); if (!m) return;
+  if (state.tab === 'ledger') m.innerHTML = ledgerHtml();
+  else if (state.tab === 'live') m.innerHTML = liveHtml();
 }
 function refreshMain() {
   if (state.tab !== 'board') return;

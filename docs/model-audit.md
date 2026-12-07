@@ -404,6 +404,24 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 27 — Scenario Lab no longer teleports (supersedes round 22)
+
+Owner report: touching Tier (or any lab control) on the Ledger,
+Live or Model tab threw them back to the Board — the round-22
+routing, which had fixed the opposite complaint (controls that
+appeared dead off the Board), overshot. New contract: the lab's
+scenario controls (verdict chips, tier, cap, both sliders, chain,
+sort, reset, exports) are rendered disabled and dimmed off the
+Board, with a printed note saying why; Search filters the Ledger
+(758) and Live lists in place, and Category filters Live in
+place — neither switches tab. The Board experience is unchanged
+and the three screenshots are byte-identical to round 26. The
+round-22 checks in func-test and filter-test were rewritten to
+this contract (a stale func-test expectation was caught by its
+own timeout during verification and updated). Tests 9/9, gate
+7/7, sandbox deterministic, func + filter + matrix all pass,
+zero JS errors.
+
 ## Round 26 — judge-facing layout pass (model untouched)
 
 Owner-directed, dashboard only; `lib/model.ts` coefficients and

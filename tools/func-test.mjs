@@ -148,16 +148,14 @@ await page.click('[data-tab="model"]');
 await page.waitForTimeout(200);
 check('model tab prints the farm panel and the odds calibration', await page.evaluate(() => document.body.textContent.includes('Farm economics') && document.body.textContent.includes('Calibration on those out-of-fold predictions')));
 
-// Round 22: the Scenario Lab acts on the board from every tab, and the
-// model tab shows each model card once.
+// Round 27 (supersedes round 22): off the Board, the Scenario Lab's
+// scenario controls are locked instead of teleporting to the board,
+// and the model tab shows each model card once.
 await page.click('.tabs button[data-tab="ledger"]');
 await page.waitForFunction(() => document.querySelector('#main').textContent.includes('every protocol in the snapshot'));
 check('ledger shows all 758 before any lab control is touched', (await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1)) === 758);
-await page.click('[data-verdict="FARM NOW"]');
-await page.waitForTimeout(150);
-check('verdict chip used from the ledger lands on the board with 18 rows', (await mainRows()) === 18 && (await page.evaluate(() => document.querySelector('.tabs button.on').dataset.tab)) === 'board');
-await page.click('[data-verdict="all"]');
-await page.waitForTimeout(150);
+check('verdict chips are locked on the ledger tab', await page.evaluate(() => document.querySelector('[data-verdict="FARM NOW"]').disabled));
+check('tier select is locked on the ledger tab', await page.evaluate(() => document.querySelector('#f-tier').disabled));
 await page.click('.tabs button[data-tab="model"]');
 await page.waitForTimeout(150);
 check('model tab shows each model card once', (await page.evaluate(() => [...document.querySelectorAll('#app h3')].filter((h) => h.textContent.includes('Value model')).length)) === 1);

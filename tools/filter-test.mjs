@@ -1,8 +1,10 @@
 // Exhaustive exercise of every search and filter control on the built
 // dashboard: each verdict chip, tier, plan cap, both scenario sliders,
 // search, category, chain, every sort, reset, the CSV/JSON exports,
-// pins/compare, row-to-detail, and — since round 22 — every Scenario
-// Lab control used from the Ledger, Live and Model tabs. Expected
+// pins/compare, row-to-detail, and — since round 27 — the off-Board
+// behaviour of the Scenario Lab: its scenario controls are locked on
+// the Ledger, Live and Model tabs, while search (and category, where
+// the tab has one) filters that tab's list in place. Expected
 // counts are computed from the shipped board data (out/data.js), not
 // hardcoded. Run after a build: node tools/filter-test.mjs
 import { createRequire } from 'node:module';
@@ -140,21 +142,29 @@ check('row click opens that protocol detail', await page.evaluate((n) => documen
 await page.click('#back'); await page.waitForTimeout(200);
 check('back returns to the board', (await rows()) === 213);
 
-// --- round 22: lab controls used from other tabs land on the board ---
+// --- round 27: off-Board, scenario controls are locked; search and
+// category filter the current tab's list in place, no tab switch ---
 await page.click('.tabs button[data-tab="ledger"]'); await page.waitForTimeout(200);
+check('tier select is locked on the Ledger tab', await page.evaluate(() => document.querySelector('#f-tier').disabled));
+check('verdict chips are locked on the Ledger tab', await page.evaluate(() => document.querySelector('[data-verdict="SKIP"]').disabled));
+await page.fill('#f-q', 'ranked-early'); await page.waitForTimeout(250);
+{
+  const expected = R.ledger.filter((l) => (l.name + ' ' + l.slug + ' ' + l.disposition).toLowerCase().includes('ranked-early')).length;
+  const shown = await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1);
+  check('search on the Ledger tab filters the ledger in place', (await activeTab()) === 'ledger' && shown === expected, `${shown} vs ${expected}`);
+}
+await page.fill('#f-q', ''); await page.waitForTimeout(200);
+await page.click('.tabs button[data-tab="live"]'); await page.waitForTimeout(200);
 await page.selectOption('#f-cat', 'Dexs'); await page.waitForTimeout(200);
 {
-  const expected = R.rows.filter((r) => (r.category || '(none)') === 'Dexs').length;
-  check('category picked on the Ledger tab lands on the filtered board', (await activeTab()) === 'board' && (await rows()) === expected, `${await rows()} vs ${expected}`);
+  const expected = R.live.filter((l) => (l.category || '(none)') === 'Dexs').length;
+  const shown = await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1);
+  check('category on the Live tab filters the priced peers in place', (await activeTab()) === 'live' && shown === expected, `${shown} vs ${expected}`);
 }
-await reset();
-await page.click('.tabs button[data-tab="live"]'); await page.waitForTimeout(200);
-await page.click('[data-verdict="SKIP"]'); await page.waitForTimeout(200);
-check('verdict chip used on the Live tab lands on the board with 6 rows', (await activeTab()) === 'board' && (await rows()) === 6);
-await page.click('[data-verdict="all"]'); await page.waitForTimeout(150);
+await page.selectOption('#f-cat', 'all'); await page.waitForTimeout(150);
 await page.click('.tabs button[data-tab="model"]'); await page.waitForTimeout(200);
-await page.fill('#f-q', 'veda'); await page.waitForTimeout(250);
-check('search typed on the Model tab lands on the board, focused, filtered', (await activeTab()) === 'board' && (await page.evaluate(() => document.activeElement.id)) === 'f-q' && (await names()).includes('Veda'));
+check('search is locked on the Model tab', await page.evaluate(() => document.querySelector('#f-q').disabled));
+await page.click('.tabs button[data-tab="board"]'); await page.waitForTimeout(200);
 await reset();
 
 check('no JavaScript errors anywhere', errors.length === 0, errors.join(' | '));
