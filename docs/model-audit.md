@@ -1,0 +1,73 @@
+# Model Audit — v2 (prototype lab, Python, 2026-12-07)
+
+Prototype scripts: `analysis/lab1.py` … `lab8.py` (kept outside the entry's
+counted code; the shipped model is re-implemented in TypeScript and its
+printed numbers are recomputed by that implementation, then cross-checked
+against these lab numbers).
+
+## Universe
+
+- Snapshot: 758 protocols, watchlist 40, floor $50M.
+- Priced comps for the value model: mcap_usd > 0 and category not in
+  {Bridge, Canonical Bridge, Liquid Staking, Liquid Restaking, Restaked BTC, CEX}
+  → **94 comps**. (16 protocols record mcap 0 or -1 with a token present;
+  they record a token but no usable cap, so they are not comps.)
+- Rankable pre-token board (our rule, watchlist rule without the TVL floor):
+  records no token, category not set-aside, name not versioned / wrapped /
+  staked, not exchange-prefixed → **201 rows**: 40 watchlist + 20 off-list
+  above the floor + 141 early below the floor. All 40 watchlist slugs are
+  rankable (checked).
+
+## Value model — terms tested (LOO / 2-fold / walk-forward by listed_at)
+
+| Candidate | LOO RMSE (log10) | LOO median miss | Verdict |
+|---|---|---|---|
+| Flat multiple | — | — | baseline only |
+| Size curve (OLS log ratio on log TVL) | 0.878 | ×3.65 | **KEPT — the signal** |
+| + category, shrunk residual (lam=20) | 0.877 | ×3.66 | KEPT, disclosed as near-neutral: does not worsen any fold, adds per-category build-up the detail view needs; effect sizes are small and printed honestly |
+| + 7d growth | 0.895 | ×3.63 | REJECTED (RMSE worsens) |
+| + no-token age | 0.887 | ×3.57 | REJECTED for value (used in odds) |
+| + chain count (log) | 0.883 | ×3.36 | REJECTED (RMSE worsens; median gain is noise across folds) |
+| + size×growth, size×age interactions | 0.894–0.923 | — | REJECTED |
+| Quadratic size curve | 0.882 | ×3.63 | REJECTED |
+| LAD (median) fit / winsorized OLS | 0.878 / 0.877 | ×3.83 / ×3.37 | REJECTED (no consistent gain) |
+| Category × chain interaction | not run to acceptance | — | REJECTED by the pattern above: every interaction tested worsened held-out RMSE; no term is admitted on in-sample fit |
+| Placebo (shuffled categories) | resid sd 0.834 in-sample vs real 0.830 | — | Placebo nearly matches real in-sample, which is exactly why category is shrunk hard and disclosed as weak |
+
+Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
+(intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
+listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
+
+## Token odds — logistic, cross-sectional
+
+Universe: board-like peers (same set-aside categories excluded) with a
+listed_at date → **453 peers**, base rate 0.543 record a token.
+Features: no-token age (years) + log TVL. 2-fold (by slug):
+**Brier 0.203 vs base 0.248, AUC 0.744.** Adding growth or chain count did
+not improve either fold metric — rejected. Age alone: Brier 0.205 / AUC 0.735.
+
+Leakage audit: features are snapshot fields only (age from listed_at,
+TVL). No watchlist-derived or off-list feature is used anywhere — the
+watchlist is a function of the label (records no token), so any such
+feature would leak by construction (v1 lesson). Walk-forward for odds by
+listed cohort is weak (AUC ≈ 0.55) because token recording is era-mixed;
+we therefore print the 2-fold Brier/AUC and do **not** claim walk-forward
+odds skill. The value model's walk-forward is printed beside LOO instead.
+
+## Bands
+
+Conformal-style: quantiles of the 94 LOO log-residuals (q10/q25/q75/q90)
+applied to each row's fitted log value. Coverage is measured on the LOO
+residuals themselves and on the walk-forward split, and printed as
+measured — target stated 50% / 80% within ±5 pts, reported honestly
+whatever the TS implementation measures.
+
+## Farm economics (our scheme, stated on the dashboard)
+
+- Pool if it launches = drop share (default 7.5%) × value-if-launches.
+- Expected drop = pool × odds × deposit / (deposit + TVL) — pro-rata share.
+- Fees = gas-per-tx on the protocol's cheapest chain (printed table) × plan tx count.
+- T-bill carry = deposit × 4.0% × horizon/52. Hands-on = 45 min setup+exit + 10 min/week.
+- Verdict (design decision, docs/design.md): FARM NOW when the **median-case**
+  net after T-bill > 0 and net/hour ≥ $5; MARGINAL when net of fees > 0 but a
+  hurdle fails; SKIP otherwise. The P25 case is printed as the risk line.
