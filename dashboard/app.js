@@ -53,14 +53,14 @@ function headerHtml() {
     <div class="sub">Protocols that record no token yet, ranked by what their launch would be worth if the record stayed as it is — and the farm plan for each one.</div></div></div>
     <div class="meta">DefiLlama snapshot <b>${esc(R.meta.as_of)}</b> · ${R.meta.protocols} protocols ≥ $5M TVL<br>Model <b>${esc(R.meta.model)}</b> · refitted in your browser</div></div></header>
   <div class="kpis">
-    <div class="kpi"><div class="lab">Held-out miss</div><div class="big">×${k.loo_miss}</div><div class="note">leave-one-out median · walk-forward ×${k.walk_miss}</div></div>
+    <div class="kpi"><div class="lab">Watchlist coverage</div><div class="big">${k.covered}/${k.watchlist}</div><div class="note">every watchlist protocol ranked · +${R.meta.rows - k.covered} pre-token rows beyond the list</div></div>
+    <div class="kpi"><div class="lab">Value model · LOO miss</div><div class="big">×${k.loo_miss}</div><div class="note">leave-one-out median on the ${R.fit.comps} priced comps · walk-forward ×${k.walk_miss}</div></div>
+    <div class="kpi"><div class="lab">Token odds · AUC</div><div class="big">${k.auc}</div><div class="note">Brier ${k.brier} vs base rate ${k.brier_base} · ${R.fit.odds_n} peers</div></div>
+    <div class="kpi"><div class="lab">Farm now / Marginal</div><div class="big">${k.farm_now} / ${k.marginal}</div><div class="note">clear the T-bill carry even at half the drop share · ${k.skip} skip</div></div>
     <div class="kpi"><div class="lab">Band honesty</div><div class="big">${k.band50}% / ${k.band80}%</div><div class="note">printed 50% / 80% bands, measured leave-one-out · walk-forward ${k.band50_walk}% / ${k.band80_walk}%</div></div>
-    <div class="kpi"><div class="lab">Token odds · Brier</div><div class="big">${k.brier} / ${k.brier_base}</div><div class="note">model vs base rate · AUC ${k.auc} · ${R.fit.odds_n} peers</div></div>
     <div class="kpi"><div class="lab">Terms that survived</div><div class="big">${R.value_terms.filter((t) => t.kept).length} of ${R.value_terms.length}</div><div class="note">each candidate kept only if it won held-out; placebos rejected</div></div>
-    <div class="kpi"><div class="lab">Worth farming</div><div class="big">${k.farm_now} of ${R.meta.rows}</div><div class="note">clear the T-bill carry even at half the drop share · ${k.marginal} marginal, ${k.skip} skip</div></div>
-    <div class="kpi"><div class="lab">Watchlist covered</div><div class="big">${k.covered}/${k.watchlist}</div><div class="note">+${R.meta.rows - k.covered} pre-token rows beyond the list</div></div>
   </div>
-  <p style="margin:2px 2px 0;font-size:13px">Implied value = TVL × fitted multiple (what a launch would fetch) × token odds (how often peers this age record one). Both halves are fitted on this snapshot alone; every coefficient below is recomputed from the board data in this page.</p>`;
+  <p style="margin:2px 2px 0;font-size:13px">Implied value = TVL × fitted multiple (what a launch would fetch) × token odds (how often peers this age record one) — both halves fitted on this snapshot alone and recomputed in this page.</p>`;
 }
 
 function acctHtml() {
@@ -96,6 +96,8 @@ function modelsHtml() {
    <div class="panel"><h3>Range honesty · fitted size curve</h3><div class="cap">Do the printed bands mean what they say?</div>
    <table><tr><th>Band</th><th class="num">Stated</th><th class="num">Measured</th><th class="num">Walk-fwd</th></tr>${hon}</table>
    <p style="font-size:12px;color:var(--muted)">Reading it: the bands are honest but wide — a ×${R.kpis.loo_miss} median miss is what this snapshot supports, and every row shows its range rather than hiding it. Bands are the leave-one-out residual quantiles, applied unchanged to every row.</p></div>
+   <div class="panel"><h3>Robustness · the search that tried to beat this model</h3><div class="cap">Fresh-partition screen, after the held-out tables above</div>
+   <p style="font-size:12px;color:var(--muted)">Every candidate above was first kept or refused on the printed folds. The last open mechanisms were then screened on <b>30 fresh random partitions</b> (seeds 1001–1030) that no fit was tuned on: a joint ridge / mixed-effects value fit — the first candidate ever to improve all five printed splits — won the median miss on only 12 of 30 partitions, exact REML shrank the category variance to ≈ 0, a probit link lost on all 30, and category × age and isotonic age effects failed to generalise. Model <b>${esc(R.meta.model)}</b> stands as the best-supported fit at this snapshot's information limit: what the snapshot does not record, no estimator here can invent.</p></div>
   </div>`;
 }
 
@@ -128,7 +130,7 @@ function filtersHtml() {
     <div class="fgroup"><label>Search</label><input type="text" id="f-q" placeholder="name, slug, category, chain…" value="${esc(state.q)}"></div>
     <div class="fgroup"><label>Category</label><select id="f-cat"><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
     <div class="fgroup"><label>Chain</label><select id="f-chain"><option value="all">All chains</option>${chains.map((c) => `<option ${state.chain === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="fgroup"><label>Sort</label><select id="f-sort"><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select></div>
+    <div class="fgroup"><label>Sort</label><select id="f-sort"><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="net">Net after T-bill</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select></div>
     <div class="fgroup"><label>&nbsp;</label><div><button class="btn" id="f-reset">Reset</button> <button class="btn" id="f-csv">CSV</button> <button class="btn" id="f-json">JSON</button></div></div>
   </div>
   <div id="scen-line" style="margin-top:8px;font-size:12.5px"></div></div>`;
@@ -142,7 +144,7 @@ function visibleRows() {
     (state.cat === 'all' || (r.category || '(none)') === state.cat) &&
     (state.chain === 'all' || r.chains.includes(state.chain)) &&
     (!state.q || (r.name + ' ' + r.slug + ' ' + (r.category || '') + ' ' + r.chains.join(' ')).toLowerCase().includes(state.q.toLowerCase())));
-  const by = { rank: (a, b) => a.r.rank - b.r.rank, perhour: (a, b) => b.f.perHour - a.f.perHour, tvl: (a, b) => b.r.tvl_usd - a.r.tvl_usd, valueif: (a, b) => b.r.value_if_usd - a.r.value_if_usd, odds: (a, b) => b.r.odds - a.r.odds, age: (a, b) => (b.r.age_days || 0) - (a.r.age_days || 0) };
+  const by = { rank: (a, b) => a.r.rank - b.r.rank, perhour: (a, b) => b.f.perHour - a.f.perHour, net: (a, b) => b.f.net - a.f.net, tvl: (a, b) => b.r.tvl_usd - a.r.tvl_usd, valueif: (a, b) => b.r.value_if_usd - a.r.value_if_usd, odds: (a, b) => b.r.odds - a.r.odds, age: (a, b) => (b.r.age_days || 0) - (a.r.age_days || 0) };
   rows.sort(by[state.sort] || by.rank);
   return rows;
 }
@@ -248,8 +250,9 @@ function detailHtml(r) {
     <circle cx="${X(Math.log10(r.tvl_usd))}" cy="${Y(Math.log10(Math.max(r.value_if_usd, 1)))}" r="5" fill="none" stroke="#b3261e" stroke-width="2"/>
     <text x="${X(Math.log10(r.tvl_usd)) + 8}" y="${Y(Math.log10(Math.max(r.value_if_usd, 1))) - 6}" font-size="11" fill="#b3261e">if it launches ${money(r.value_if_usd)}</text>
     <text x="30" y="205" font-size="10" fill="#5f6f68">TVL → · market cap ↑ · dots = ${pts.length} priced peers · line = fitted size curve</text></svg>`;
+  const shareRow = `<tr><td>Your pro-rata share of the pool</td>${[1000, 10000, 50000].map((dep) => `<td class="num">${((dep / (dep + r.tvl_usd)) * 100).toFixed(2)}%</td>`).join('')}</tr>`;
   const sensRows = [3, 5, 7.5, 10, 15].map((ds) => {
-    const cells = [1000, 3000, 10000, 30000].map((dep) => {
+    const cells = [1000, 10000, 50000].map((dep) => {
       const sf = scenFarm(r, dep, ds, state.weeks);
       return `<td class="${sf.net >= 0 ? 'pos' : 'neg'}">${sf.net < 0 ? '−' : ''}$${Math.abs(sf.net).toFixed(2)}</td>`;
     }).join('');
@@ -287,7 +290,7 @@ function detailHtml(r) {
    <tr><td>${moneyFull(state.cap)}</td><td class="num">${money(f.fees)}</td><td class="num">${money(f.drop)}</td><td class="num">${money(f.netFees)}</td><td class="num">${money(f.net)}</td><td class="num">${f.hours.toFixed(2)}h</td><td class="num"><b>${money(f.perHour)}</b></td></tr></table>
    <p style="font-size:12px;color:var(--muted)">${esc(R.scenario.gas_note)} Here $${r.gas_usd.toFixed(2)} on ${esc(r.gas_chain)}. Risk line (P25 case): the same plan priced at the band's low end nets ${money(scenFarm({ ...r, value_if_usd: r.band25[0] / r.odds }, state.cap, state.drop, state.weeks).net)}.</p>
    <h4 style="margin:8px 0 4px">Sensitivity — net after T-bill by drop share and deposit (plan cap ${moneyFull(state.cap)}, ${state.weeks} weeks)</h4>
-   <table class="sens"><tr><th>Drop share \\ Deposit</th><th class="num">$1.0K</th><th class="num">$3.0K</th><th class="num">Plan $10.0K</th><th class="num">$30.0K</th></tr>${sensRows}</table>
+   <table class="sens"><tr><th>Drop share \\ Deposit</th><th class="num">$1.0K</th><th class="num">Plan $10.0K</th><th class="num">$50.0K</th></tr>${shareRow}${sensRows}</table>
    <p style="font-size:12.5px"><b>Break-even:</b> this plan pays for itself at a drop share of ${beShare.toFixed(1)}% (the plan assumes ${state.drop}%), at token odds of ${beOddsPct > 100 ? 'more than 100%' : beOddsPct.toFixed(0) + '%'} (${beRatio.toFixed(1)}× the modelled odds${beOddsPct > 100 ? ' — the odds route cannot pay at this size' : ''}), or from a launch worth ${moneyFull(beValue)}. Exit trigger: stop adding if TVL falls below ${moneyFull(r.exit_trigger_usd)} (a 17% fall, the 5th-percentile weekly drop).</p></div>
   </div>
   <div class="panel"><h3>Farm plan — ${r.plan.length} steps</h3><div class="cap">Costed on ${esc(r.gas_chain)}, its cheapest chain ($${r.gas_usd.toFixed(2)} per transaction)</div>
@@ -307,7 +310,7 @@ function render() {
   else if (state.tab === 'ledger') main = ledgerHtml();
   else if (state.tab === 'live') main = liveHtml();
   else main = modelHtml();
-  app.innerHTML = `<div class="wrap">${headerHtml()}${acctHtml()}${modelsHtml()}${filtersHtml()}<div id="main">${main}</div><footer>Snapshot: ${esc(R.meta.source)} · Model ${esc(R.meta.model)} fitted on this snapshot at run time · This page runs fully offline; every figure is recomputed from the board data shipped with it.</footer></div>`;
+  app.innerHTML = `<div class="wrap">${headerHtml()}${filtersHtml()}<div id="main">${main}</div>${acctHtml()}${modelsHtml()}<footer>Snapshot: ${esc(R.meta.source)} · Model ${esc(R.meta.model)} fitted on this snapshot at run time · This page runs fully offline; every figure is recomputed from the board data shipped with it.</footer></div>`;
   $('#checks').innerHTML = checksHtml();
   bind();
   // restore filter control positions

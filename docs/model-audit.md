@@ -404,6 +404,26 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 26 — judge-facing layout pass (model untouched)
+
+Owner-directed, dashboard only; `lib/model.ts` coefficients and
+features are locked. The board tab now leads with the KPI strip
+reordered to the headline evidence (watchlist coverage 40/40, LOO
+miss ×3.66, odds AUC 0.835, farm now / marginal 18/189), then the
+Scenario Lab, then the board — accounting and model cards moved
+below the table. Shot 1 zoom 0.88 → 0.80 with a tightened header
+stack: 15 full board rows visible (16th substantially), up from 13.
+A "Net after T-bill" sort joins the sort menu. The detail
+sensitivity grid now prices $1K / $10K / $50K deposits with a
+pro-rata share-of-pool row. The model cards gained a robustness
+panel printing the round 24–25 partition verdicts (joint ridge
+12/30, REML γ̂ ≈ 0, probit 0/30, category × age and isotonic age
+refused) so the dossier itself carries the closing evidence.
+Dashboard source 54,861 bytes; screenshots 293,751 / 269,093 /
+243,465 B; dossier 1,132,024 B byte-equal; tests 9/9, gate 7/7,
+sandbox deterministic, func 31 + filter 37 + matrix 3,600/144 all
+pass, zero JS errors.
+
 ## Round 25 — external closing report: the last four directions fail the partition screen
 
 The external analyst answered the round-24 verification report on
