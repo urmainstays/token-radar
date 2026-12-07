@@ -404,6 +404,24 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 22 — the Scenario Lab was dead on every other tab (owner's catch)
+
+The filter bar renders on every tab, but its controls only ever
+acted on the board: on the Ledger tab, picking a verdict, chain or
+category re-rendered the same 758 rows whatever was chosen. The lab
+belongs to the board, so now every lab control used from another
+tab switches to the board and applies there — chips, tier, cap,
+category, chain, sort, search (focus restored after the switch),
+reset, and the sliders on release. A control that silently changes
+nothing is a broken control. The same pass removed a duplication
+the owner's report exposed: the model tab printed the value and
+odds cards twice (once from the global render, once from its own
+main); it now prints them once. The functional test grew three
+checks for exactly these behaviours (31 in total). The first
+version of the ledger check failed on the test's own selector
+scope, not the app — re-verified against the DOM before fixing
+the test, the round-13 lesson.
+
 ## Round 21 — dark-scheme viewers rendered white text (owner's catch)
 
 Opening the standalone dashboard in a dark-scheme viewer, the owner

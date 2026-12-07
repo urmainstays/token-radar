@@ -306,7 +306,7 @@ function render() {
   if (state.tab === 'board') main = boardHtml();
   else if (state.tab === 'ledger') main = ledgerHtml();
   else if (state.tab === 'live') main = liveHtml();
-  else main = modelsHtml() + modelHtml();
+  else main = modelHtml();
   app.innerHTML = `<div class="wrap">${headerHtml()}${acctHtml()}${modelsHtml()}${filtersHtml()}<div id="main">${main}</div><footer>Snapshot: ${esc(R.meta.source)} · Model ${esc(R.meta.model)} fitted on this snapshot at run time · This page runs fully offline; every figure is recomputed from the board data shipped with it.</footer></div>`;
   $('#checks').innerHTML = checksHtml();
   bind();
@@ -315,19 +315,25 @@ function render() {
 }
 function bind() {
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { state.tab = b.getAttribute('data-tab'); render(); }));
-  document.querySelectorAll('[data-verdict]').forEach((b) => b.addEventListener('click', () => { state.verdict = b.getAttribute('data-verdict'); render(); }));
+  // The Scenario Lab acts on the board alone. Using any of its controls
+  // from another tab switches to the board and applies the control
+  // there: a control that silently changes nothing is a broken control
+  // (round 22 — on the ledger tab every filter re-rendered the same
+  // 758 rows whatever was picked).
+  const toBoard = () => { state.tab = 'board'; };
+  document.querySelectorAll('[data-verdict]').forEach((b) => b.addEventListener('click', () => { toBoard(); state.verdict = b.getAttribute('data-verdict'); render(); }));
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
-  on('#f-tier', 'change', (e) => { state.tier = e.target.value; render(); });
-  on('#f-cap', 'change', (e) => { state.cap = Number(e.target.value); render(); });
-  on('#f-drop', 'input', (e) => { state.drop = Number(e.target.value); $('#drop-val').textContent = state.drop + '%'; refreshMain(); });
-  on('#f-drop', 'change', () => render());
-  on('#f-weeks', 'input', (e) => { state.weeks = Number(e.target.value); $('#wk-val').textContent = state.weeks + ' wk'; refreshMain(); });
-  on('#f-weeks', 'change', () => render());
-  on('#f-q', 'input', (e) => { state.q = e.target.value; refreshMain(); });
-  on('#f-cat', 'change', (e) => { state.cat = e.target.value; render(); });
-  on('#f-chain', 'change', (e) => { state.chain = e.target.value; render(); });
-  on('#f-sort', 'change', (e) => { state.sort = e.target.value; refreshMain(); });
-  on('#f-reset', 'click', () => { Object.assign(state, { verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank' }); render(); });
+  on('#f-tier', 'change', (e) => { toBoard(); state.tier = e.target.value; render(); });
+  on('#f-cap', 'change', (e) => { toBoard(); state.cap = Number(e.target.value); render(); });
+  on('#f-drop', 'input', (e) => { state.drop = Number(e.target.value); $('#drop-val').textContent = state.drop + '%'; if (state.tab === 'board') refreshMain(); });
+  on('#f-drop', 'change', () => { toBoard(); render(); });
+  on('#f-weeks', 'input', (e) => { state.weeks = Number(e.target.value); $('#wk-val').textContent = state.weeks + ' wk'; if (state.tab === 'board') refreshMain(); });
+  on('#f-weeks', 'change', () => { toBoard(); render(); });
+  on('#f-q', 'input', (e) => { state.q = e.target.value; if (state.tab !== 'board') { toBoard(); render(); const q = $('#f-q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } else refreshMain(); });
+  on('#f-cat', 'change', (e) => { toBoard(); state.cat = e.target.value; render(); });
+  on('#f-chain', 'change', (e) => { toBoard(); state.chain = e.target.value; render(); });
+  on('#f-sort', 'change', (e) => { state.sort = e.target.value; if (state.tab !== 'board') { toBoard(); render(); } else refreshMain(); });
+  on('#f-reset', 'click', () => { toBoard(); Object.assign(state, { verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank' }); render(); });
   on('#f-csv', 'click', () => download('token-radar-board.csv', rowsCsv(), 'text/csv'));
   on('#f-json', 'click', () => download('token-radar-board.json', JSON.stringify(visibleRows().map((x) => x.r), null, 1), 'application/json'));
   bindRows();
