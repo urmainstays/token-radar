@@ -259,3 +259,51 @@ whatever the TS implementation measures.
 - Verdict (design decision, docs/design.md): FARM NOW when the **median-case**
   net after T-bill > 0 and net/hour ≥ $5; MARGINAL when net of fees > 0 but a
   hurdle fails; SKIP otherwise. The P25 case is printed as the risk line.
+
+## Round 8 — consultant round 2 (estimation-axis proposals)
+
+An external review, given the full tried-and-failed list, proposed five
+changes that alter estimation or loss only — no new features. All were
+run under the same admission rule (every printed split must improve).
+Gate diagnostics first, on the shipped value residuals (94 comps):
+Breusch–Pagan for variance vs log10 TVL: LM 0.72, p = 0.398 — no
+heteroscedasticity detected. Jarque–Bera: JB 3.23, p = 0.199
+(skew 0.21, kurtosis 3.80).
+
+- **Shrinkage strength estimated (REML / method-of-moments) instead of
+  the hand-set λ = 20: REFUSED.** The estimate is λ̂ = σ²/τ² ≈ 6.8 on the
+  full comps (median 6.9 across LOO folds) — much weaker shrinkage — and
+  it scores worse or equal on every split: LOO ×3.67 / RMSE 0.882,
+  2-fold RMSE 0.885, walk-forward ×2.17 / RMSE 0.907. At n = 94 the
+  hand-set λ = 20 is better calibrated to held-out data than the
+  variance-ratio estimate.
+- **TVL-weighted least squares (FGLS): NOT RUN — gate closed.** The
+  proposal was pre-registered with a Breusch–Pagan gate at α = 0.10;
+  p = 0.398, so the variance model it needs is not in the data.
+  Reported as a negative diagnostic, not fitted anyway.
+- **Student-t MLE, ν locked at 8 by full-data AIC (log-likelihood
+  −114.49 vs OLS −115.74): REFUSED.** It buys RMSE (LOO 0.875, 2-fold
+  0.873) and sells the median miss (×3.75) and the walk-forward (×2.40)
+  — the same trade shape as Huber, which the admission rule forbids.
+- **Box–Cox response transform, locked grid {−0.5, −0.25, 0, 0.25,
+  0.5}, λ by profile likelihood per training fold: NEUTRAL.** λ = 0 is
+  selected in 94 of 94 LOO folds; the shipped log transform is the
+  Box–Cox optimum on this data. Confirmatory, no change.
+- **Odds fitted directly to the Brier score (nested-CV ridge λ instead
+  of log-loss): REFUSED.** 2-fold 0.162 / 0.832, 5-fold 0.163 / 0.829,
+  walk-forward 0.207 / 0.738 — worse than the shipped logit fit on every
+  split, Brier included.
+
+Rolling-origin diagnostic (requested by the same review): walk-forward
+miss by cut 0.5 / 0.6 / 0.7 / 0.8 is ×2.17 / ×2.05 / ×3.16 / ×6.50 at
+test n = 36 / 29 / 22 / 15 — the ×6.50 tail cut is 15 protocols, a
+small-sample figure, not a regime claim.
+
+With this round, every estimation axis has been tested — weighting,
+loss, link, transform, shrinkage strength, fitting objective — across
+three independent proposal sources (in-house, literature, two external
+reviews). The shipped specification stands; the model search is closed
+unless genuinely new information appears. The one adopted suggestion
+is presentational: the odds card now states that the 2-fold and 5-fold
+estimates agree, so the fit's stability across partitions is visible
+where the numbers are printed.
