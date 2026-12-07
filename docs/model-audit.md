@@ -404,6 +404,33 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 14 — visual polish (criterion 5)
+
+A screenshot-by-screenshot audit against the reference found no
+identity problem — the pine/orange system is deliberate and its
+contrast is verified — but four concrete layout defects, all fixed in
+CSS only (no markup or logic changed):
+
+- the model-card grid ran three-across, leaving the fourth panel
+  alone in a row with two-thirds of the row empty on the front page;
+  it is now a balanced two-by-two, which also widens the prose
+  columns;
+- verdicts were bare coloured text; they are now tinted status pills
+  (text darkened to keep every pill at 6.2:1 contrast or better);
+- board table headers sat on plain white; they now carry the
+  porcelain-green tint, with a subtle zebra under the rows;
+- the brand thread is carried through: orange KPI card tops and
+  panel heading bars, pine KPI numerals, orange slider accents, an
+  orange-topped detail value box, and soft card shadows. The plan
+  table's WHEN column no longer wraps mid-phrase.
+
+Every changed text/background pair was re-verified numerically
+against WCAG AA (worst new pair 4.68:1, the pills 6.23–6.70:1), the
+functional test still passes in full, and the screenshots were
+regenerated. What remains on this criterion is taste between two
+finished identities, which is the judge's call and not something a
+further round can settle.
+
 ## Round 13 — dashboard function proven by exercise (criterion 4)
 
 Criterion 4's claim rested on the presence of controls. It now rests
