@@ -25,8 +25,8 @@ Requires Node.js 22.18+. No dependencies, no network. The program writes
   plus a hard-shrunk per-category residual (λ=20). Leave-one-out median
   miss ×3.66; walk-forward by listing date ×2.17.
 - **Odds** — a logistic fit on 453 board-like peers (no-token age, a hinge
-  at 2 years, size, 7-day growth): Brier 0.199 against a 0.248 base rate,
-  AUC 0.756.
+  at 2 years, size, 7-day growth, plus a shrunk category base-rate
+  offset): Brier 0.193 against a 0.248 base rate, AUC 0.774.
 - **Implied value** = value if it launches × token odds. Bands are the
   leave-one-out residual quantiles; measured coverage 51% / 81% against
   the stated 50% / 80%.

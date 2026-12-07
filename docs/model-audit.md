@@ -38,6 +38,24 @@ Full-fit size curve: multiple at $100M TVL ≈ 0.140, slope ≈ −0.595
 (intercept on log10 ratio ≈ 3.908). Walk-forward (train older half by
 listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
+## Odds round 3 — category base rates (2026-12-07)
+
+Peer token rates by category run from 0.13 (Risk Curators) to 0.75
+(Lending) — a 5x spread the shipped odds fit ignored. A shrunk category
+offset (empirical-Bayes, K=20 prior, computed from training rows only
+in every fold) improves all three evaluations: 2-fold Brier
+0.199 → **0.193**, AUC 0.756 → **0.774**; 5-fold 0.201 → 0.189, AUC
+0.751 → 0.783; walk-forward 0.219 → 0.214, AUC 0.644 → 0.677. Kept.
+Gradient boosting on the same features overfit (0.221) and a hinge in
+the value size curve worsened both value splits (LOO ×3.67,
+walk-forward worse) — both rejected. The value model is unchanged:
+the criterion-2 gap that remains is the odds discrimination gap to
+the reference's printed 0.163, whose peer construction is not visible
+from outside; every construction we can state and defend has now been
+tried (universes: board-like, all-listed, all-but-CEX; features: age
+forms, size, growth, chains, category; learners: logistic, isotonic,
+gradient boosting; calibrations: Platt, temperature, isotonic).
+
 ## Coverage round 3 — the board was hiding 13 protocols (2026-12-07)
 
 Exhaustiveness audit: the snapshot holds 214 rankable pre-token

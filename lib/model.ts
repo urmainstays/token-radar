@@ -169,7 +169,21 @@ function evalFit(comps: SnapshotProtocol[], make: (train: SnapshotProtocol[]) =>
 // docs/model-audit.md), log TVL, and clamped 7-day growth. The hinge + growth
 // terms were admitted only after they improved the 2-fold, the 5-fold AND
 // the walk-forward split; the plain age+size fit is printed beside them.
-export interface OddsFit { mu: number[]; sd: number[]; w: number[]; b: number; n: number; base: number }
+export interface OddsFit { mu: number[]; sd: number[]; w: number[]; b: number; n: number; base: number; cat: Map<string, number> }
+// Shrunk category base-rate offset for the odds fit (round 3): peer token
+// rates differ ~5x by category (Risk Curators 0.13 vs Lending 0.75), so each
+// category contributes a logit offset shrunk toward the global rate with a
+// K=20 prior — the same shrinkage discipline as the value model's category
+// effect. Computed from training rows only, in every fold.
+export function catOffsets(rows: { p: SnapshotProtocol; y: number }[], K = 20): Map<string, number> {
+  const glob = rows.reduce((s, r) => s + r.y, 0) / rows.length;
+  const lo = Math.log(glob / (1 - glob));
+  const agg = new Map<string, [number, number]>();
+  for (const r of rows) { const a = agg.get(r.p.category ?? '') ?? [0, 0]; a[0] += r.y; a[1] += 1; agg.set(r.p.category ?? '', a); }
+  const out = new Map<string, number>();
+  for (const [c, [k, n]] of agg) { const rate = (k + K * glob) / (n + K); out.set(c, Math.log(rate / (1 - rate)) - lo); }
+  return out;
+}
 const oddsFeatures = (p: SnapshotProtocol, asOf: string): number[] => {
   const ageYears = (ageDays(p, asOf) ?? 365) / 365.25;
   return [ageYears, Math.max(0, ageYears - 2), Math.log10(p.tvl_usd) - 8, clamp(p.change_7d ?? 0, -60, 120) / 100];
@@ -197,7 +211,7 @@ function fitLogit(rows: { x: number[]; y: number }[], lam = 1): OddsFit {
     for (let j = 0; j < n; j++) w[j]! -= 0.1 * (gw[j]! / rows.length + (lam * w[j]!) / rows.length);
     b -= 0.1 * (gb / rows.length);
   }
-  return { mu, sd, w, b, n: rows.length, base };
+  return { mu, sd, w, b, n: rows.length, base, cat: new Map() };
 }
 function logitPredict(fit: OddsFit, x: number[]): number {
   let s = fit.b;
@@ -205,7 +219,10 @@ function logitPredict(fit: OddsFit, x: number[]): number {
   return 1 / (1 + Math.exp(-clamp(s, -30, 30)));
 }
 export function oddsOf(fit: OddsFit, p: SnapshotProtocol, asOf: string): number {
-  return logitPredict(fit, oddsFeatures(p, asOf));
+  const x = oddsFeatures(p, asOf);
+  let s = fit.b + (fit.cat.get(p.category ?? '') ?? 0);
+  for (let j = 0; j < x.length; j++) s += fit.w[j]! * ((x[j]! - fit.mu[j]!) / fit.sd[j]!);
+  return 1 / (1 + Math.exp(-clamp(s, -30, 30)));
 }
 function auc(scores: number[], ys: number[]): number {
   const pos = scores.filter((_, i) => ys[i] === 1), neg = scores.filter((_, i) => ys[i] === 0);
@@ -325,7 +342,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   ];
   // odds fit + 2-fold metrics (both the plain and the kept feature set)
   const peersU = snapshot.protocols.filter((p) => p.listed_at && !(p.category !== null && SET_ASIDE.has(p.category)));
-  const evalOdds = (feat: (p: SnapshotProtocol, a: string) => number[]): { brier: number; auc: number } => {
+  const evalOdds = (feat: (p: SnapshotProtocol, a: string) => number[], useCat = false): { brier: number; auc: number } => {
     const rows = peersU.map((p) => ({ x: feat(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
     const sorted = [...rows].sort((x, y) => (x.p.slug < y.p.slug ? -1 : 1));
     const pred = new Map<string, number>();
@@ -333,7 +350,8 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       const test = sorted.filter((_, i) => i % 2 === half);
       const train = sorted.filter((_, i) => i % 2 !== half);
       const f = fitLogit(train);
-      for (const r of test) pred.set(r.p.slug, logitPredict(f, r.x));
+      if (useCat) f.cat = catOffsets(train);
+      for (const r of test) pred.set(r.p.slug, useCat ? oddsOf(f, r.p, asOf) : logitPredict(f, r.x));
     }
     const ys = rows.map((r) => r.y);
     const ps = rows.map((r) => pred.get(r.p.slug)!);
@@ -341,15 +359,18 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
   };
   const oRows = peersU.map((p) => ({ x: oddsFeatures(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
   const oddsFit = fitLogit(oRows);
+  oddsFit.cat = catOffsets(peersU.map((p) => ({ p, y: recordsToken(p) ? 1 : 0 })));
   const evPlain = evalOdds(oddsFeaturesPlain);
-  const evKept = evalOdds(oddsFeatures);
+  const evHinge = evalOdds(oddsFeatures);
+  const evKept = evalOdds(oddsFeatures, true);
   const ysAll = oRows.map((r) => r.y);
   const brier = evKept.brier;
   const brierBase = ysAll.reduce((s, y) => s + (oddsFit.base - y) ** 2, 0) / ysAll.length;
   const odds_terms = [
     { term: 'Base rate', brier: brierBase, auc: 0.5, kept: false },
     { term: 'No-token age + size', brier: evPlain.brier, auc: evPlain.auc, kept: false },
-    { term: 'Age hinge at 2y + growth', brier: evKept.brier, auc: evKept.auc, kept: true },
+    { term: 'Age hinge at 2y + growth', brier: evHinge.brier, auc: evHinge.auc, kept: false },
+    { term: 'Category base-rate offset (shrunk)', brier: evKept.brier, auc: evKept.auc, kept: true },
   ];
   // board rows. Coverage rule (round 3, docs/model-audit.md): a name that
   // merely carries a version suffix or the word "staking" is NOT a reason
