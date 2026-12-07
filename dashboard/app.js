@@ -27,7 +27,7 @@ const money = (v) => {
 const moneyFull = (v) => '$' + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const pct = (v) => (v == null ? 'unreported' : (v > 0 ? '+' : '') + v.toFixed(1) + '%');
 const ageTxt = (d) => (d == null ? 'unreported' : d >= 365 ? (d / 365.25).toFixed(1) + 'y (' + d + 'd)' : d + 'd');
-const state = { tab: 'board', verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank', pins: [], detail: null };
+const state = { tab: 'board', verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank', ledgerSort: 'snap', liveSort: 'snap', pins: [], detail: null };
 
 /* Scenario farm maths — the same formula the model prints, recomputed live. */
 function scenFarm(r, cap, dropPct, weeks) {
@@ -117,7 +117,7 @@ function filtersHtml() {
   const chains = [...new Set(R.rows.flatMap((r) => r.chains))].sort();
   const counts = { all: R.rows.length, 'FARM NOW': 0, MARGINAL: 0, SKIP: 0 };
   R.rows.forEach((r) => counts[scenFarm(r, state.cap, state.drop, state.weeks).verdict]++);
-  const offB = state.tab !== 'board';
+  const offB = state.tab === 'live' || state.tab === 'model';
   const chip = (v, lab) => `<button class="chip ${state.verdict === v ? 'on' : ''}" data-verdict="${v}"${offB ? ' disabled' : ''}>${lab}</button>`;
   return `<div class="tabs">
     ${['board', 'ledger', 'live', 'model'].map((t) => `<button data-tab="${t}" class="${state.tab === t ? 'on' : ''}">${{ board: 'Board', ledger: 'Ledger · all protocols', live: 'Live tokens · priced peers', model: 'Model & validation' }[t]}</button>`).join('')}
@@ -129,11 +129,15 @@ function filtersHtml() {
     <div class="fgroup${offB ? ' dis' : ''}"><label>Drop share <span id="drop-val">${state.drop}%</span></label><input type="range" id="f-drop" min="1" max="20" step="0.5" value="${state.drop}"${offB ? ' disabled' : ''}></div>
     <div class="fgroup${offB ? ' dis' : ''}"><label>Horizon <span id="wk-val">${state.weeks} wk</span></label><input type="range" id="f-weeks" min="4" max="26" step="1" value="${state.weeks}"${offB ? ' disabled' : ''}></div>
     <div class="fgroup${state.tab === 'model' ? ' dis' : ''}"><label>Search</label><input type="text" id="f-q" placeholder="name, slug, category, chain…" value="${esc(state.q)}"${state.tab === 'model' ? ' disabled' : ''}></div>
-    <div class="fgroup${state.tab === 'ledger' || state.tab === 'model' ? ' dis' : ''}"><label>Category</label><select id="f-cat"${state.tab === 'ledger' || state.tab === 'model' ? ' disabled' : ''}><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="fgroup${state.tab === 'model' ? ' dis' : ''}"><label>Category</label><select id="f-cat"${state.tab === 'model' ? ' disabled' : ''}><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
     <div class="fgroup${offB ? ' dis' : ''}"><label>Chain</label><select id="f-chain"${offB ? ' disabled' : ''}><option value="all">All chains</option>${chains.map((c) => `<option ${state.chain === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="fgroup${offB ? ' dis' : ''}"><label>Sort</label><select id="f-sort"${offB ? ' disabled' : ''}><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="net">Net after T-bill</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select></div>
-    <div class="fgroup${offB ? ' dis' : ''}"><label>&nbsp;</label><div><button class="btn" id="f-reset"${offB ? ' disabled' : ''}>Reset</button> <button class="btn" id="f-csv"${offB ? ' disabled' : ''}>CSV</button> <button class="btn" id="f-json"${offB ? ' disabled' : ''}>JSON</button></div></div>
-  </div>${offB ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">The Scenario Lab prices the Board, so its controls are locked on the other tabs. Search — and Category, where this tab has one — filters the list below in place.</p>' : ''}
+    <div class="fgroup${state.tab === 'model' ? ' dis' : ''}"><label>Sort</label>${state.tab === 'ledger'
+      ? `<select id="f-sort"><option value="snap">Snapshot order</option><option value="tvl">TVL</option><option value="rank">Board rank</option></select>`
+      : state.tab === 'live'
+        ? `<select id="f-sort"><option value="snap">Snapshot order</option><option value="tvl">TVL</option><option value="mcap">Market cap</option><option value="captvl">Cap ÷ TVL</option><option value="miss">Held-out miss</option></select>`
+        : `<select id="f-sort"${state.tab === 'model' ? ' disabled' : ''}><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="net">Net after T-bill</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select>`}</div>
+    <div class="fgroup"><label>&nbsp;</label><div><button class="btn" id="f-reset">Reset</button> <button class="btn" id="f-csv">CSV</button> <button class="btn" id="f-json">JSON</button></div></div>
+  </div>${state.tab === 'live' ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Verdict, tier, cap, sliders and chain price the pre-token board — these peers already record a token, so those controls live on the Board tab. Search, category and sort work on this list.</p>' : state.tab === 'model' ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Model &amp; validation is a reading page — the Scenario Lab prices the Board tab, where every control is live.</p>' : ''}
   <div id="scen-line" style="margin-top:8px;font-size:12.5px"></div></div>`;
 }
 
@@ -195,14 +199,31 @@ function boardHtml() {
 
 function ledgerHtml() {
   const q = state.q.trim().toLowerCase();
-  const list = q ? R.ledger.filter((l) => (l.name + ' ' + l.slug + ' ' + l.disposition).toLowerCase().includes(q)) : R.ledger;
+  const bySlug = new Map(R.rows.map((r) => [r.slug, r]));
+  const boardFilterOn = state.verdict !== 'all' || state.tier !== 'all' || state.cat !== 'all' || state.chain !== 'all';
+  let list = R.ledger.filter((l) => {
+    if (q && !(l.name + ' ' + l.slug + ' ' + l.disposition).toLowerCase().includes(q)) return false;
+    if (!boardFilterOn) return true;
+    const r = bySlug.get(l.slug); if (!r) return false;
+    if (state.tier !== 'all' && r.tier !== state.tier) return false;
+    if (state.cat !== 'all' && (r.category || '(none)') !== state.cat) return false;
+    if (state.chain !== 'all' && !r.chains.includes(state.chain)) return false;
+    if (state.verdict !== 'all' && scenFarm(r, state.cap, state.drop, state.weeks).verdict !== state.verdict) return false;
+    return true;
+  });
+  if (state.ledgerSort === 'tvl') list = [...list].sort((a, b) => b.tvl_usd - a.tvl_usd);
+  else if (state.ledgerSort === 'rank') list = [...list].sort((a, b) => ((bySlug.get(a.slug) || {}).rank || 1e9) - ((bySlug.get(b.slug) || {}).rank || 1e9));
   const body = list.map((l) => `<tr><td>${esc(l.name)}</td><td class="num">${money(l.tvl_usd)}</td><td>${esc(l.disposition)}</td></tr>`).join('');
-  return `<p class="summary"><b>${list.length}${q ? ' of ' + R.ledger.length : ''} protocols</b> — every protocol in the snapshot, with the disposition this radar gave it. Ranked rows open on the board; the rest were set aside for the reason shown.</p>
+  return `<p class="summary"><b>${list.length}${list.length !== R.ledger.length ? ' of ' + R.ledger.length : ''} protocols</b> — every protocol in the snapshot, with the disposition this radar gave it. Ranked rows open on the board; the rest were set aside for the reason shown.${boardFilterOn ? ' Filtered to ranked rows: the set-aside protocols carry no tier, verdict or farm plan.' : ''}</p>
   <div class="panel" style="padding:4px 10px"><table><tr><th>Protocol</th><th class="num">TVL</th><th>Disposition</th></tr>${body}</table></div>`;
 }
 function liveHtml() {
   const q = state.q.trim().toLowerCase();
-  const list = R.live.filter((l) => (state.cat === 'all' || (l.category || '(none)') === state.cat) && (!q || (l.name + ' ' + l.slug + ' ' + (l.category || '')).toLowerCase().includes(q)));
+  let list = R.live.filter((l) => (state.cat === 'all' || (l.category || '(none)') === state.cat) && (!q || (l.name + ' ' + l.slug + ' ' + (l.category || '')).toLowerCase().includes(q)));
+  if (state.liveSort === 'tvl') list = [...list].sort((a, b) => b.tvl_usd - a.tvl_usd);
+  else if (state.liveSort === 'mcap') list = [...list].sort((a, b) => b.mcap_usd - a.mcap_usd);
+  else if (state.liveSort === 'captvl') list = [...list].sort((a, b) => b.cap_tvl - a.cap_tvl);
+  else if (state.liveSort === 'miss') list = [...list].sort((a, b) => parseFloat(b.miss.slice(1)) - parseFloat(a.miss.slice(1)));
   const body = list.map((l) => `<tr><td><b>${esc(l.name)}</b><div class="pmeta">${esc(l.category || '—')}</div></td><td class="num">${money(l.tvl_usd)}</td><td class="num">${money(l.mcap_usd)}</td><td class="num">×${l.cap_tvl.toFixed(2)}</td><td class="num">${money(l.loo_model_usd)}</td><td class="num">${esc(l.miss)}</td></tr>`).join('');
   return `<p class="summary"><b>${list.length}${q || state.cat !== 'all' ? ' of ' + R.live.length : ''} live-token protocols</b> with a usable market cap — the priced peers the value model is fitted on and checked against. “Held-out model” is each peer's leave-one-out prediction: the model never saw its cap when pricing it.</p>
   <div class="panel" style="padding:4px 10px"><table><tr><th>Protocol</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Cap/TVL</th><th class="num">Held-out model</th><th class="num">Miss</th></tr>${body}</table></div>`;
@@ -319,7 +340,7 @@ function render() {
   $('#checks').innerHTML = checksHtml();
   bind();
   // restore filter control positions
-  $('#f-tier').value = state.tier; $('#f-cap').value = String(state.cap); $('#f-sort').value = state.sort;
+  $('#f-tier').value = state.tier; $('#f-cap').value = String(state.cap); $('#f-sort').value = state.tab === 'ledger' ? state.ledgerSort : state.tab === 'live' ? state.liveSort : state.sort;
 }
 function bind() {
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { state.tab = b.getAttribute('data-tab'); render(); }));
@@ -328,20 +349,19 @@ function bind() {
   // there: a control that silently changes nothing is a broken control
   // (round 22 — on the ledger tab every filter re-rendered the same
   // 758 rows whatever was picked).
-  const toBoard = () => { state.tab = 'board'; };
-  document.querySelectorAll('[data-verdict]').forEach((b) => b.addEventListener('click', () => { toBoard(); state.verdict = b.getAttribute('data-verdict'); render(); }));
+  document.querySelectorAll('[data-verdict]').forEach((b) => b.addEventListener('click', () => { state.verdict = b.getAttribute('data-verdict'); render(); }));
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
-  on('#f-tier', 'change', (e) => { toBoard(); state.tier = e.target.value; render(); });
-  on('#f-cap', 'change', (e) => { toBoard(); state.cap = Number(e.target.value); render(); });
-  on('#f-drop', 'input', (e) => { state.drop = Number(e.target.value); $('#drop-val').textContent = state.drop + '%'; if (state.tab === 'board') refreshMain(); });
-  on('#f-drop', 'change', () => { toBoard(); render(); });
-  on('#f-weeks', 'input', (e) => { state.weeks = Number(e.target.value); $('#wk-val').textContent = state.weeks + ' wk'; if (state.tab === 'board') refreshMain(); });
-  on('#f-weeks', 'change', () => { toBoard(); render(); });
+  on('#f-tier', 'change', (e) => { state.tier = e.target.value; if (state.tab === 'board') render(); else refreshList(); });
+  on('#f-cap', 'change', (e) => { state.cap = Number(e.target.value); render(); });
+  on('#f-drop', 'input', (e) => { state.drop = Number(e.target.value); $('#drop-val').textContent = state.drop + '%'; if (state.tab === 'board') refreshMain(); else if (state.tab === 'ledger') refreshList(); });
+  on('#f-drop', 'change', () => { render(); });
+  on('#f-weeks', 'input', (e) => { state.weeks = Number(e.target.value); $('#wk-val').textContent = state.weeks + ' wk'; if (state.tab === 'board') refreshMain(); else if (state.tab === 'ledger') refreshList(); });
+  on('#f-weeks', 'change', () => { render(); });
   on('#f-q', 'input', (e) => { state.q = e.target.value; if (state.tab === 'board') refreshMain(); else refreshList(); });
   on('#f-cat', 'change', (e) => { state.cat = e.target.value; if (state.tab === 'board') render(); else refreshList(); });
-  on('#f-chain', 'change', (e) => { toBoard(); state.chain = e.target.value; render(); });
-  on('#f-sort', 'change', (e) => { state.sort = e.target.value; if (state.tab !== 'board') { toBoard(); render(); } else refreshMain(); });
-  on('#f-reset', 'click', () => { toBoard(); Object.assign(state, { verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank' }); render(); });
+  on('#f-chain', 'change', (e) => { state.chain = e.target.value; if (state.tab === 'board') render(); else refreshList(); });
+  on('#f-sort', 'change', (e) => { const v = e.target.value; if (state.tab === 'board') { state.sort = v; refreshMain(); } else if (state.tab === 'ledger') { state.ledgerSort = v; refreshList(); } else if (state.tab === 'live') { state.liveSort = v; refreshList(); } });
+  on('#f-reset', 'click', () => { Object.assign(state, { verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank', ledgerSort: 'snap', liveSort: 'snap' }); render(); });
   on('#f-csv', 'click', () => download('token-radar-board.csv', rowsCsv(), 'text/csv'));
   on('#f-json', 'click', () => download('token-radar-board.json', JSON.stringify(visibleRows().map((x) => x.r), null, 1), 'application/json'));
   bindRows();

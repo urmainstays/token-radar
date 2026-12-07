@@ -404,6 +404,28 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 28 — the Scenario Lab is tab-aware (supersedes round 27)
+
+Owner verdict on round 27: "now it can't be clicked?" — locking
+overshot in the opposite direction from round 22's teleporting.
+Neither extreme stands. The lab is now tab-aware. On the Ledger
+every control works in place: verdict chips, tier, category and
+chain filter the 758 rows through the board rows joined by slug
+(the header says when a filter is on that set-aside protocols
+carry no tier/verdict/plan), cap and sliders re-price the verdict
+filter, sort offers snapshot order / TVL / board rank, and reset
+restores all 758. On Live, search, category and a peer sort
+(TVL / market cap / cap÷TVL / held-out miss) work in place;
+verdict, tier, cap, sliders and chain stay locked there with a
+specific printed reason — those price pre-token farm plans and
+the peers already record a token. On Model the lab is locked as
+a reading page, with the reason printed. CSV/JSON export the
+board from any tab. The Board is untouched and the screenshots
+are byte-identical to round 26. Tests were rewritten to this
+contract (filter suite grew to 45 checks); 9/9 unit, gate 7/7,
+sandbox deterministic, func + filter + matrix all pass, zero JS
+errors. Dashboard source 58,921 bytes.
+
 ## Round 27 — Scenario Lab no longer teleports (supersedes round 22)
 
 Owner report: touching Tier (or any lab control) on the Ledger,

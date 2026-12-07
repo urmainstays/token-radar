@@ -1,10 +1,11 @@
 // Exhaustive exercise of every search and filter control on the built
 // dashboard: each verdict chip, tier, plan cap, both scenario sliders,
 // search, category, chain, every sort, reset, the CSV/JSON exports,
-// pins/compare, row-to-detail, and — since round 27 — the off-Board
-// behaviour of the Scenario Lab: its scenario controls are locked on
-// the Ledger, Live and Model tabs, while search (and category, where
-// the tab has one) filters that tab's list in place. Expected
+// pins/compare, row-to-detail, and — since round 28 — the tab-aware
+// Scenario Lab: on the Ledger every control filters the ledger in
+// place (board fields joined by slug), on Live search/category/sort
+// work in place while the pre-token controls stay locked, and on
+// Model the lab is locked with a printed reason. Expected
 // counts are computed from the shipped board data (out/data.js), not
 // hardcoded. Run after a build: node tools/filter-test.mjs
 import { createRequire } from 'node:module';
@@ -142,28 +143,55 @@ check('row click opens that protocol detail', await page.evaluate((n) => documen
 await page.click('#back'); await page.waitForTimeout(200);
 check('back returns to the board', (await rows()) === 213);
 
-// --- round 27: off-Board, scenario controls are locked; search and
-// category filter the current tab's list in place, no tab switch ---
+// --- round 28: the lab is tab-aware — on the Ledger every control
+// filters the ledger in place; on Live the list controls work and
+// the pre-token controls stay locked; on Model the lab is locked ---
+const listRows = () => page.evaluate(() => document.querySelectorAll('#main table tr').length - 1);
+const firstCell = () => page.evaluate(() => document.querySelectorAll('#main table tr')[1].querySelector('td').textContent);
 await page.click('.tabs button[data-tab="ledger"]'); await page.waitForTimeout(200);
-check('tier select is locked on the Ledger tab', await page.evaluate(() => document.querySelector('#f-tier').disabled));
-check('verdict chips are locked on the Ledger tab', await page.evaluate(() => document.querySelector('[data-verdict="SKIP"]').disabled));
+check('tier select is live on the Ledger tab', await page.evaluate(() => !document.querySelector('#f-tier').disabled));
+await page.selectOption('#f-tier', 'watchlist'); await page.waitForTimeout(200);
+check('tier on the Ledger filters it in place to the 40 watchlist rows', (await activeTab()) === 'ledger' && (await listRows()) === 40, `${await listRows()} vs 40`);
+await page.selectOption('#f-tier', 'all'); await page.waitForTimeout(150);
+await page.click('[data-verdict="FARM NOW"]'); await page.waitForTimeout(200);
+check('verdict chip on the Ledger filters it in place to 18 rows', (await activeTab()) === 'ledger' && (await listRows()) === 18, `${await listRows()} vs 18`);
+await page.click('[data-verdict="all"]'); await page.waitForTimeout(150);
+await page.selectOption('#f-chain', 'Ethereum'); await page.waitForTimeout(200);
+{
+  const expected = R.rows.filter((r) => r.chains.includes('Ethereum')).length;
+  check('chain on the Ledger filters it in place', (await activeTab()) === 'ledger' && (await listRows()) === expected, `${await listRows()} vs ${expected}`);
+}
+await page.selectOption('#f-chain', 'all'); await page.waitForTimeout(150);
+await page.selectOption('#f-sort', 'tvl'); await page.waitForTimeout(200);
+{
+  const top = [...R.ledger].sort((a, b) => b.tvl_usd - a.tvl_usd)[0];
+  check('ledger sort by TVL puts the largest protocol first', (await firstCell()).includes(top.name), `${await firstCell()} vs ${top.name}`);
+}
+await reset();
+check('reset on the Ledger restores all 758 rows', (await activeTab()) === 'ledger' && (await listRows()) === 758, `${await listRows()} vs 758`);
 await page.fill('#f-q', 'ranked-early'); await page.waitForTimeout(250);
 {
   const expected = R.ledger.filter((l) => (l.name + ' ' + l.slug + ' ' + l.disposition).toLowerCase().includes('ranked-early')).length;
-  const shown = await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1);
-  check('search on the Ledger tab filters the ledger in place', (await activeTab()) === 'ledger' && shown === expected, `${shown} vs ${expected}`);
+  check('search on the Ledger tab filters the ledger in place', (await activeTab()) === 'ledger' && (await listRows()) === expected, `${await listRows()} vs ${expected}`);
 }
 await page.fill('#f-q', ''); await page.waitForTimeout(200);
 await page.click('.tabs button[data-tab="live"]'); await page.waitForTimeout(200);
+check('tier stays locked on the Live tab (peers already record a token)', await page.evaluate(() => document.querySelector('#f-tier').disabled));
 await page.selectOption('#f-cat', 'Dexs'); await page.waitForTimeout(200);
 {
   const expected = R.live.filter((l) => (l.category || '(none)') === 'Dexs').length;
-  const shown = await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1);
-  check('category on the Live tab filters the priced peers in place', (await activeTab()) === 'live' && shown === expected, `${shown} vs ${expected}`);
+  check('category on the Live tab filters the priced peers in place', (await activeTab()) === 'live' && (await listRows()) === expected, `${await listRows()} vs ${expected}`);
 }
 await page.selectOption('#f-cat', 'all'); await page.waitForTimeout(150);
+await page.selectOption('#f-sort', 'mcap'); await page.waitForTimeout(200);
+{
+  const top = [...R.live].sort((a, b) => b.mcap_usd - a.mcap_usd)[0];
+  check('live sort by market cap puts the largest peer first', (await firstCell()).includes(top.name), `${await firstCell()} vs ${top.name}`);
+}
+await reset();
 await page.click('.tabs button[data-tab="model"]'); await page.waitForTimeout(200);
 check('search is locked on the Model tab', await page.evaluate(() => document.querySelector('#f-q').disabled));
+check('tier is locked on the Model tab', await page.evaluate(() => document.querySelector('#f-tier').disabled));
 await page.click('.tabs button[data-tab="board"]'); await page.waitForTimeout(200);
 await reset();
 

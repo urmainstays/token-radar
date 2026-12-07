@@ -148,14 +148,19 @@ await page.click('[data-tab="model"]');
 await page.waitForTimeout(200);
 check('model tab prints the farm panel and the odds calibration', await page.evaluate(() => document.body.textContent.includes('Farm economics') && document.body.textContent.includes('Calibration on those out-of-fold predictions')));
 
-// Round 27 (supersedes round 22): off the Board, the Scenario Lab's
-// scenario controls are locked instead of teleporting to the board,
-// and the model tab shows each model card once.
+// Round 28 (supersedes rounds 22 and 27): the Scenario Lab is
+// tab-aware — on the Ledger its controls filter the ledger in place
+// instead of teleporting to the board or sitting locked, and the
+// model tab shows each model card once.
 await page.click('.tabs button[data-tab="ledger"]');
 await page.waitForFunction(() => document.querySelector('#main').textContent.includes('every protocol in the snapshot'));
 check('ledger shows all 758 before any lab control is touched', (await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1)) === 758);
-check('verdict chips are locked on the ledger tab', await page.evaluate(() => document.querySelector('[data-verdict="FARM NOW"]').disabled));
-check('tier select is locked on the ledger tab', await page.evaluate(() => document.querySelector('#f-tier').disabled));
+await page.click('[data-verdict="FARM NOW"]');
+await page.waitForTimeout(200);
+check('verdict chip used on the ledger filters it in place to 18 rows', (await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1)) === 18 && (await page.evaluate(() => document.querySelector('.tabs button.on').dataset.tab)) === 'ledger');
+await page.click('#f-reset');
+await page.waitForTimeout(200);
+check('reset on the ledger restores all 758 rows', (await page.evaluate(() => document.querySelectorAll('#main table tr').length - 1)) === 758);
 await page.click('.tabs button[data-tab="model"]');
 await page.waitForTimeout(150);
 check('model tab shows each model card once', (await page.evaluate(() => [...document.querySelectorAll('#app h3')].filter((h) => h.textContent.includes('Value model')).length)) === 1);
