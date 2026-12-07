@@ -9,7 +9,7 @@ chmod 0755 "$SBX"
 trap 'chmod -R u+w "$SBX" 2>/dev/null; rm -rf "$SBX"' EXIT
 mkdir -p "$SBX/bot" "$SBX/input" "$SBX/out1" "$SBX/out2"
 cp -r "$ROOT/main.ts" "$ROOT/lib" "$ROOT/dashboard" "$ROOT/screenshots" "$ROOT/vendor" "$SBX/bot/"
-cp "$ROOT/tools/snapshot.fixture.json" "$SBX/input/snapshot.json"
+cp "${SNAPSHOT_PATH:-$ROOT/../token-radar-kit/token-radar-01-kit/input/snapshot.json}" "$SBX/input/snapshot.json"
 chmod -R a-w "$SBX/bot" "$SBX/input"
 find "$SBX/bot" "$SBX/input" -type d -exec chmod 0555 {} +
 find "$SBX/bot" "$SBX/input" -type f -exec chmod 0444 {} +

@@ -42,9 +42,20 @@ listed_at, test newer, n=36): median miss ×2.17, RMSE 0.907 size-only.
 
 Universe: board-like peers (same set-aside categories excluded) with a
 listed_at date → **453 peers**, base rate 0.543 record a token.
-Features: no-token age (years) + log TVL. 2-fold (by slug):
-**Brier 0.203 vs base 0.248, AUC 0.744.** Adding growth or chain count did
-not improve either fold metric — rejected. Age alone: Brier 0.205 / AUC 0.735.
+Round 1 features: no-token age (years) + log TVL. 2-fold (by slug):
+**Brier 0.203 vs base 0.248, AUC 0.744.** Age alone: Brier 0.205 / AUC 0.735.
+
+Round 2 (2026-12-07, after the first build): the cohort's token rate by
+age band is 0.34 / 0.43 / 0.64 / 0.87 / 0.93 for years 0/1/2/3/4 — the
+curve bends sharply after year 2. A hinge term max(0, age−2) plus clamped
+7-day growth was admitted only because it improved **all three**
+evaluations at once: 2-fold Brier 0.203 → **0.199**, AUC 0.744 → **0.756**;
+5-fold Brier 0.204 → 0.201; walk-forward Brier 0.228 → 0.219, AUC
+0.602 → 0.644. Chain count and a second hinge at year 1 added nothing
+further and were rejected. The shipped fit is the round-2 feature set;
+the round-1 fit is printed beside it in the odds term table. This is a
+real but small win — it does not close the gap to the reference's
+printed 0.163, whose peer construction is not visible from outside.
 
 Leakage audit: features are snapshot fields only (age from listed_at,
 TVL). No watchlist-derived or off-list feature is used anywhere — the

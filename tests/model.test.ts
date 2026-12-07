@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildRadar, boardIssue, parseSnapshot, farmMath, median, quantile, rng, hashSlug } from '../lib/model.ts';
 
-const snapshot = parseSnapshot(readFileSync(new URL('../tools/snapshot.fixture.json', import.meta.url), 'utf8'));
+const snapshot = parseSnapshot(readFileSync(process.env.SNAPSHOT_PATH ?? new URL('../../token-radar-kit/token-radar-01-kit/input/snapshot.json', import.meta.url), 'utf8'));
 
 test('median and quantile are exact on known inputs', () => {
   assert.equal(median([3, 1, 2]), 2);

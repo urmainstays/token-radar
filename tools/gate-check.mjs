@@ -7,7 +7,7 @@ import { buildDossier } from '../vendor/makefun-board.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = join(root, 'out');
-const snap = JSON.parse(readFileSync(join(root, 'tools', 'snapshot.fixture.json'), 'utf8'));
+const snap = JSON.parse(readFileSync(process.env.SNAPSHOT_PATH ?? join(root, '..', 'token-radar-kit', 'token-radar-01-kit', 'input', 'snapshot.json'), 'utf8'));
 const results = [];
 const check = (name, ok, detail) => results.push({ name, ok, detail });
 

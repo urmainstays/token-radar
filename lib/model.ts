@@ -167,35 +167,48 @@ function evalFit(comps: SnapshotProtocol[], make: (train: SnapshotProtocol[]) =>
 }
 
 // ---------- token odds (logistic) ----------
+// Features (snapshot fields only): no-token age in years, a hinge at 2 years
+// (the cohort's token rate bends sharply upward after year 2 — measured in
+// docs/model-audit.md), log TVL, and clamped 7-day growth. The hinge + growth
+// terms were admitted only after they improved the 2-fold, the 5-fold AND
+// the walk-forward split; the plain age+size fit is printed beside them.
 export interface OddsFit { mu: number[]; sd: number[]; w: number[]; b: number; n: number; base: number }
 const oddsFeatures = (p: SnapshotProtocol, asOf: string): number[] => {
-  const age = ageDays(p, asOf);
-  return [(age ?? 365) / 365.25, Math.log10(p.tvl_usd) - 8];
+  const ageYears = (ageDays(p, asOf) ?? 365) / 365.25;
+  return [ageYears, Math.max(0, ageYears - 2), Math.log10(p.tvl_usd) - 8, clamp(p.change_7d ?? 0, -60, 120) / 100];
+};
+const oddsFeaturesPlain = (p: SnapshotProtocol, asOf: string): number[] => {
+  const ageYears = (ageDays(p, asOf) ?? 365) / 365.25;
+  return [ageYears, Math.log10(p.tvl_usd) - 8];
 };
 function fitLogit(rows: { x: number[]; y: number }[], lam = 1): OddsFit {
   const n = rows[0]!.x.length;
-  const mu = [0, 1].map((j) => rows.reduce((s, r) => s + r.x[j]!, 0) / rows.length);
-  const sd = [0, 1].map((j) => { const m = mu[j]!; return Math.sqrt(rows.reduce((s, r) => s + (r.x[j]! - m) ** 2, 0) / rows.length) || 1; });
-  void n;
+  const mu = Array.from({ length: n }, (_, j) => rows.reduce((s, r) => s + r.x[j]!, 0) / rows.length);
+  const sd = Array.from({ length: n }, (_, j) => { const m = mu[j]!; return Math.sqrt(rows.reduce((s, r) => s + (r.x[j]! - m) ** 2, 0) / rows.length) || 1; });
   const base = rows.reduce((s, r) => s + r.y, 0) / rows.length;
-  const w = [0, 0];
+  const w = new Array<number>(n).fill(0);
   let b = Math.log(base / (1 - base));
   for (let it = 0; it < 400; it++) {
-    const gw = [0, 0]; let gb = 0;
+    const gw = new Array<number>(n).fill(0); let gb = 0;
     for (const r of rows) {
-      const s = b + w[0]! * ((r.x[0]! - mu[0]!) / sd[0]!) + w[1]! * ((r.x[1]! - mu[1]!) / sd[1]!);
+      let s = b;
+      for (let j = 0; j < n; j++) s += w[j]! * ((r.x[j]! - mu[j]!) / sd[j]!);
       const pr = 1 / (1 + Math.exp(-clamp(s, -30, 30)));
-      const e = pr - r.y; gb += e; gw[0] += e * ((r.x[0]! - mu[0]!) / sd[0]!); gw[1] += e * ((r.x[1]! - mu[1]!) / sd[1]!);
+      const e = pr - r.y; gb += e;
+      for (let j = 0; j < n; j++) gw[j]! += e * ((r.x[j]! - mu[j]!) / sd[j]!);
     }
-    for (let j = 0; j < 2; j++) w[j]! -= 0.1 * (gw[j]! / rows.length + (lam * w[j]!) / rows.length);
+    for (let j = 0; j < n; j++) w[j]! -= 0.1 * (gw[j]! / rows.length + (lam * w[j]!) / rows.length);
     b -= 0.1 * (gb / rows.length);
   }
   return { mu, sd, w, b, n: rows.length, base };
 }
-export function oddsOf(fit: OddsFit, p: SnapshotProtocol, asOf: string): number {
-  const x = oddsFeatures(p, asOf);
-  const s = fit.b + fit.w[0]! * ((x[0]! - fit.mu[0]!) / fit.sd[0]!) + fit.w[1]! * ((x[1]! - fit.mu[1]!) / fit.sd[1]!);
+function logitPredict(fit: OddsFit, x: number[]): number {
+  let s = fit.b;
+  for (let j = 0; j < x.length; j++) s += fit.w[j]! * ((x[j]! - fit.mu[j]!) / fit.sd[j]!);
   return 1 / (1 + Math.exp(-clamp(s, -30, 30)));
+}
+export function oddsOf(fit: OddsFit, p: SnapshotProtocol, asOf: string): number {
+  return logitPredict(fit, oddsFeatures(p, asOf));
 }
 function auc(scores: number[], ys: number[]): number {
   const pos = scores.filter((_, i) => ys[i] === 1), neg = scores.filter((_, i) => ys[i] === 0);
@@ -307,25 +320,33 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
     { term: 'Category (shrunk, lambda=20)', ...evCat, kept: true, note: 'kept — near-neutral held-out, printed honestly' },
     { term: '7-day growth', ...evGrowth, kept: false, note: 'not kept — held-out RMSE does not improve' },
   ];
-  // odds fit + 2-fold metrics
+  // odds fit + 2-fold metrics (both the plain and the kept feature set)
   const peersU = snapshot.protocols.filter((p) => p.listed_at && !(p.category !== null && SET_ASIDE.has(p.category)));
+  const evalOdds = (feat: (p: SnapshotProtocol, a: string) => number[]): { brier: number; auc: number } => {
+    const rows = peersU.map((p) => ({ x: feat(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
+    const sorted = [...rows].sort((x, y) => (x.p.slug < y.p.slug ? -1 : 1));
+    const pred = new Map<string, number>();
+    for (const half of [0, 1]) {
+      const test = sorted.filter((_, i) => i % 2 === half);
+      const train = sorted.filter((_, i) => i % 2 !== half);
+      const f = fitLogit(train);
+      for (const r of test) pred.set(r.p.slug, logitPredict(f, r.x));
+    }
+    const ys = rows.map((r) => r.y);
+    const ps = rows.map((r) => pred.get(r.p.slug)!);
+    return { brier: ps.reduce((s, pr, i) => s + (pr - ys[i]!) ** 2, 0) / ps.length, auc: auc(ps, ys) };
+  };
   const oRows = peersU.map((p) => ({ x: oddsFeatures(p, asOf), y: recordsToken(p) ? 1 : 0, p }));
   const oddsFit = fitLogit(oRows);
-  const bySlug = [...oRows].sort((x, y) => (x.p.slug < y.p.slug ? -1 : 1));
-  const foldPred = new Map<string, number>();
-  for (const half of [0, 1]) {
-    const test = bySlug.filter((_, i) => i % 2 === half);
-    const train = bySlug.filter((_, i) => i % 2 !== half);
-    const f = fitLogit(train);
-    for (const r of test) foldPred.set(r.p.slug, oddsOf(f, r.p, asOf));
-  }
+  const evPlain = evalOdds(oddsFeaturesPlain);
+  const evKept = evalOdds(oddsFeatures);
   const ysAll = oRows.map((r) => r.y);
-  const psAll = oRows.map((r) => foldPred.get(r.p.slug)!);
-  const brier = psAll.reduce((s, pr, i) => s + (pr - ysAll[i]!) ** 2, 0) / psAll.length;
+  const brier = evKept.brier;
   const brierBase = ysAll.reduce((s, y) => s + (oddsFit.base - y) ** 2, 0) / ysAll.length;
   const odds_terms = [
     { term: 'Base rate', brier: brierBase, auc: 0.5, kept: false },
-    { term: 'No-token age + size', brier, auc: auc(psAll, ysAll), kept: true },
+    { term: 'No-token age + size', brier: evPlain.brier, auc: evPlain.auc, kept: false },
+    { term: 'Age hinge at 2y + growth', brier: evKept.brier, auc: evKept.auc, kept: true },
   ];
   // board rows
   const rankable = snapshot.protocols.filter((p) => setAsideReason(p) === null);
@@ -422,7 +443,7 @@ export function buildRadar(snapshot: Snapshot): { board: RowOut[]; radar: RadarD
       loo_miss: Math.round(evCat.looMiss * 100) / 100, walk_miss: Math.round(evCat.walkMiss * 100) / 100,
       band50: Math.round(cover(bandQ.q25, bandQ.q75, looResid) * 100), band80: Math.round(cover(bandQ.q10, bandQ.q90, looResid) * 100),
       band50_walk: Math.round(cover(bandQ.q25, bandQ.q75, wfResid) * 100), band80_walk: Math.round(cover(bandQ.q10, bandQ.q90, wfResid) * 100),
-      brier: Math.round(brier * 1000) / 1000, brier_base: Math.round(brierBase * 1000) / 1000, auc: Math.round(odds_terms[1]!.auc * 1000) / 1000,
+      brier: Math.round(brier * 1000) / 1000, brier_base: Math.round(brierBase * 1000) / 1000, auc: Math.round(evKept.auc * 1000) / 1000,
       farm_now: farmNow, marginal, skip, covered: rows.filter((r) => r.tier === 'watchlist').length, watchlist: snapshot.watchlist.length,
       total_implied: totalImplied,
     },
