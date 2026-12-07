@@ -420,7 +420,13 @@ main); it now prints them once. The functional test grew three
 checks for exactly these behaviours (31 in total). The first
 version of the ledger check failed on the test's own selector
 scope, not the app — re-verified against the DOM before fixing
-the test, the round-13 lesson.
+the test, the round-13 lesson. A dedicated exhaustive suite
+(tools/filter-test.mjs, 37 checks) then exercised every search and
+filter control against expectations computed from the shipped
+board data — every chip, tier, category, chain, sort, slider, cap,
+search (including the no-match state), reset, both exports, pins,
+detail navigation, and the cross-tab lab controls — all passing
+with zero JavaScript errors.
 
 ## Round 21 — dark-scheme viewers rendered white text (owner's catch)
 
