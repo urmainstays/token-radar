@@ -404,6 +404,80 @@ found by re-reading their filtered-board screenshot, are closed:
   71 at 15% — so the fragility of the count to its least-known input
   is printed, not left for a reader to discover.
 
+## Round 19 — external audit, verified point by point
+
+An outside audit of the public repo arrived via the owner. Its
+author could not open lib/model.ts, dashboard/, docs/ or tests/, so
+its code-level points were hypotheses; each was verified against
+the repo and the live requirements before any change was made.
+
+CONFIRMED REAL AND FIXED HERE:
+- repo_readme is a submission-time check (spec read in the kit
+  CLI): the README must show the competition's three live make.fun
+  badges and link to make.fun. README.md now carries the three
+  official badge lines (owner/repo filled in) and the template's
+  footer link. ({referral_code} is recommended-only and no code was
+  fabricated for it.)
+- Value-if-launches is now a board sort (P1.1), alongside the
+  already-separate value and odds columns.
+
+CONFIRMED REAL, OWNER ACTION ONLY:
+- repo_about is also a submission-time check; the GitHub API shows
+  this repo's description, homepage and topics all empty. It is a
+  repository-settings change on the owner's account (the official
+  `gh repo edit` line in how_to_submit.repo_about); it cannot be
+  made from the build session and is listed in the round-19 report.
+
+ALREADY SAFE, WITH EVIDENCE:
+- P0.3 owner.json exists since round 2 (the owner's wallet).
+- P1.2 the wrapped/staked exclusion is implemented (SET_ASIDE +
+  setAsideReason; RULES.txt names WBTC, Binance staked ETH and
+  USDT0 as exactly this class). A synthetic unit test now pins it.
+- P1.3 RULES.txt bans claiming a protocol HAS no token; it does not
+  ban the label "pre-token" (the kit uses it itself), and no
+  existence claim appears anywhere in our text. The audit's
+  proposed grep list would flag the mandated phrase "records no
+  token" itself, so it was not adopted as specified.
+- P1.4 odds features are a by-snapshot construction for both
+  classes, and every printed odds metric is out-of-sample for that
+  construction; the age-at-launch hazard estimand was tested in
+  round 6 and refused on walk-forward.
+- P1.5 the README already leads with held-out numbers. Theil-Sen
+  was tested in the lab (the replication reproduces the shipped
+  OLS splits exactly): LOO miss ×3.74 and walk-forward ×2.33 are
+  worse, RMSE marginally better — a metric trade, refused like
+  Huber in round 6. Spearman was MEASURED, not assumed: LOO
+  predicted-cap vs actual-cap ρ = 0.325, and even raw TVL-vs-cap
+  is only ρ = 0.358 among the 94 peers — the ordering weakness is
+  the same missing-driver ceiling as the ×3.66 miss, and the
+  per-row bootstrap rank ranges already print ordering uncertainty
+  where it is actionable, so no summary ρ is printed on the card.
+  Top-20 stability is those same per-row ranges.
+- P1.6 the watchlist flag was tested in round 4 (Brier 0.146 —
+  leakage by construction); the watchlist is a snapshot-time
+  artifact, so no historical walk-forward of it exists in the data.
+- P2 main.ts verified: buildDossier is the kit's own vendor
+  library; copyPlain iterates sorted, chmods 0644/0755, and the
+  tree holds only flat, pattern-valid filenames; the board-refusal
+  exit(1) carries a clear stderr message (a silent fallback board
+  was rejected — it would ship an unintended board); the input
+  contract is the grader's own MAKEFUN_INPUT_DIR/snapshot.json.
+- P3 Docker is not installed on this machine; the fidelity runner
+  replicates the grader's user, mounts and environment and proves
+  byte-identical double runs. The build path contains no Date,
+  Math.random, Intl or locale call; the one locale call in the
+  tree was browser-side moneyFull and was replaced with manual
+  digit grouping anyway, so the whole codebase is now locale-free.
+- P4 the app.js header comment now enumerates the dashboard's
+  actual features (the audit also listed deep links and keyboard
+  navigation — neither exists here and neither is claimed). The
+  per-protocol drivers are the detail build-up (curve ×, category
+  ×, odds ×).
+- P5 the auditor's quota figures were corrected from the live
+  requirements: at most 5 entries per UTC day, 40 per account,
+  country-tier caps may lower the daily cap; the last entry before
+  the deadline is the final one.
+
 ## Round 18 — the band ladder closes the size-curve panel (owner's catch)
 
 Round 16's reading text filled most of the "On the size curve"

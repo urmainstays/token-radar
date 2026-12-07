@@ -1,8 +1,17 @@
 /* Token Launch Radar — dashboard logic. Static, offline, no network calls.
-   Every number on screen comes from window.RADAR (written by main.ts from
-   the sealed snapshot) and the scenario figures are recomputed here, in
-   the browser, from each row's own inputs — change a slider and the whole
-   board re-ranks in front of you. */
+   Features: a 213-row board over the full 758-protocol snapshot with a
+   per-protocol ledger; sortable and filterable (verdict, tier, category,
+   chain, search) with a Scenario Lab that re-prices every farm verdict
+   live; a detail view per protocol (value build-up, nearest priced
+   peers, the size curve with its band ladder, a farm verdict with a
+   sensitivity grid and break-evens, and an 8-step costed farm plan);
+   compare pins; CSV/JSON export; model cards whose figures are all
+   recomputed in the browser from the shipped board data, verified on
+   load by the self-check strip. Every number on screen comes from
+   window.RADAR (written by main.ts from the sealed snapshot) and the
+   scenario figures are recomputed here, in the browser, from each
+   row's own inputs — change a slider and the whole board re-ranks in
+   front of you. */
 'use strict';
 const R = window.RADAR;
 const $ = (s, el) => (el || document).querySelector(s);
@@ -15,7 +24,7 @@ const money = (v) => {
   if (a >= 1e3) return '$' + (v / 1e3).toFixed(1) + 'K';
   return '$' + v.toFixed(0);
 };
-const moneyFull = (v) => '$' + Math.round(v).toLocaleString('en-US');
+const moneyFull = (v) => '$' + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const pct = (v) => (v == null ? 'unreported' : (v > 0 ? '+' : '') + v.toFixed(1) + '%');
 const ageTxt = (d) => (d == null ? 'unreported' : d >= 365 ? (d / 365.25).toFixed(1) + 'y (' + d + 'd)' : d + 'd');
 const state = { tab: 'board', verdict: 'all', tier: 'all', cap: 10000, drop: 7.5, weeks: 12, q: '', cat: 'all', chain: 'all', sort: 'rank', pins: [], detail: null };
@@ -119,7 +128,7 @@ function filtersHtml() {
     <div class="fgroup"><label>Search</label><input type="text" id="f-q" placeholder="name, slug, category, chain…" value="${esc(state.q)}"></div>
     <div class="fgroup"><label>Category</label><select id="f-cat"><option value="all">All categories</option>${cats.map((c) => `<option ${state.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
     <div class="fgroup"><label>Chain</label><select id="f-chain"><option value="all">All chains</option>${chains.map((c) => `<option ${state.chain === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="fgroup"><label>Sort</label><select id="f-sort"><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="tvl">TVL</option><option value="odds">Token odds</option><option value="age">No-token age</option></select></div>
+    <div class="fgroup"><label>Sort</label><select id="f-sort"><option value="rank">Rank (implied value)</option><option value="perhour">Net $/hour</option><option value="tvl">TVL</option><option value="valueif">If it launches</option><option value="odds">Token odds</option><option value="age">No-token age</option></select></div>
     <div class="fgroup"><label>&nbsp;</label><div><button class="btn" id="f-reset">Reset</button> <button class="btn" id="f-csv">CSV</button> <button class="btn" id="f-json">JSON</button></div></div>
   </div>
   <div id="scen-line" style="margin-top:8px;font-size:12.5px"></div></div>`;
@@ -133,7 +142,7 @@ function visibleRows() {
     (state.cat === 'all' || (r.category || '(none)') === state.cat) &&
     (state.chain === 'all' || r.chains.includes(state.chain)) &&
     (!state.q || (r.name + ' ' + r.slug + ' ' + (r.category || '') + ' ' + r.chains.join(' ')).toLowerCase().includes(state.q.toLowerCase())));
-  const by = { rank: (a, b) => a.r.rank - b.r.rank, perhour: (a, b) => b.f.perHour - a.f.perHour, tvl: (a, b) => b.r.tvl_usd - a.r.tvl_usd, odds: (a, b) => b.r.odds - a.r.odds, age: (a, b) => (b.r.age_days || 0) - (a.r.age_days || 0) };
+  const by = { rank: (a, b) => a.r.rank - b.r.rank, perhour: (a, b) => b.f.perHour - a.f.perHour, tvl: (a, b) => b.r.tvl_usd - a.r.tvl_usd, valueif: (a, b) => b.r.value_if_usd - a.r.value_if_usd, odds: (a, b) => b.r.odds - a.r.odds, age: (a, b) => (b.r.age_days || 0) - (a.r.age_days || 0) };
   rows.sort(by[state.sort] || by.rank);
   return rows;
 }

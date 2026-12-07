@@ -97,6 +97,14 @@ check('sort by TVL is descending', await page.evaluate(() => {
   const vals = cells.map(parse);
   return vals.every((v, i) => i === 0 || vals[i - 1] >= v);
 }));
+await page.selectOption('#f-sort', 'valueif');
+await page.waitForTimeout(150);
+check('sort by if-it-launches is descending', await page.evaluate(() => {
+  const cells = [...document.querySelectorAll('table.board')[0].querySelectorAll('tr.rowline')].map((tr) => tr.querySelectorAll('td.num')[3].textContent);
+  const parse = (s) => { const m = s.match(/\$([0-9.]+)([BMK])/); return parseFloat(m[1]) * ({ B: 1e9, M: 1e6, K: 1e3 })[m[2]]; };
+  const vals = cells.map(parse);
+  return vals.every((v, i) => i === 0 || vals[i - 1] >= v);
+}));
 await page.selectOption('#f-sort', 'rank');
 await page.waitForTimeout(150);
 
